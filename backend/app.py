@@ -1,0 +1,435 @@
+from flask import Flask, jsonify, request, redirect
+from flask_cors import CORS
+from dotenv import load_dotenv
+import radio
+import spotify
+import cache
+import lyrics
+
+load_dotenv()
+
+app = Flask(__name__)
+CORS(app)
+
+with app.app_context():
+    radio.start_polling()
+
+@app.route("/api/stations")
+def stations():
+    return jsonify(radio.get_stations())
+
+@app.route("/api/live/<station_id>")
+def live(station_id):
+    enriched = cache.get(f"enriched:{station_id}")
+    if enriched:
+        return jsonify(enriched)
+
+    track = radio.get_cached_live_track(station_id)
+    if not track:
+        return jsonify({"error": "Nothing playing"}), 404
+
+    try:
+        info = spotify.get_track_info(track["title"], track["artist"])
+        if info:
+            track["image"]       = info["image"]
+            track["spotify_uri"] = info["spotify_uri"]
+            track["track_url"]   = info["track_url"]
+            track["artist_url"]  = info["artist_url"]
+            track["album_url"]   = info["album_url"]
+            track["track_uri"]   = info["track_uri"]
+            track["artist_uri"]  = info["artist_uri"]
+            track["album_uri"]   = info["album_uri"]
+    except Exception:
+        pass
+
+    ttl = max(int(track.get("ends_at", 0) - __import__("time").time()), 10) if track.get("ends_at") else 60
+    cache.set(f"enriched:{station_id}", track, ttl_seconds=ttl)
+
+    return jsonify(track)
+
+@app.route("/api/spotify/login")
+def spotify_login():
+    return redirect(spotify.get_login_url())
+
+@app.route("/callback")
+def spotify_callback():
+    code = request.args.get("code")
+    if not code:
+        return "Missing code", 400
+    spotify.handle_callback(code)
+    return redirect("http://localhost:3000")
+
+@app.route("/api/spotify/playlists")
+def playlists():
+    return jsonify(spotify.get_user_playlists())
+
+@app.route("/api/spotify/save", methods=["POST"])
+def save():
+    body = request.json
+    playlist_id  = body.get("playlist_id")
+    track_title  = body.get("title")
+    track_artist = body.get("artist")
+
+    if not all([playlist_id, track_title, track_artist]):
+        return jsonify({"error": "Missing fields"}), 400
+
+    success = spotify.save_track_to_playlist(playlist_id, track_title, track_artist)
+    return jsonify({"saved": success})
+
+@app.route("/api/spotify/defaults", methods=["GET"])
+def get_defaults():
+    return jsonify(spotify.get_defaults())
+
+@app.route("/api/spotify/defaults", methods=["POST"])
+def set_default():
+    body = request.json
+    spotify.set_default(body["station_id"], body["playlist_id"])
+    return jsonify({"ok": True})
+
+@app.route("/api/unsaved")
+def unsaved():
+    import datetime
+    import radio, spotify
+
+    today  = datetime.date.today()
+    played = radio.get_days_tracks("FIP_CULTES", today)
+
+    default_playlist = spotify.get_default_playlist("FIP_CULTES")
+    if not default_playlist:
+        return jsonify({"error": "No default playlist set for FIP Cultes"}), 400
+
+    sp = spotify.get_client()
+    results = sp.playlist_tracks(default_playlist, fields="items(track(name,artists))")
+    saved_titles = {
+        item["track"]["name"].lower()
+        for item in results["items"]
+        if item["track"]
+    }
+
+    unsaved = [t for t in played if t["title"].lower() not in saved_titles]
+
+    for t in unsaved:
+        info = spotify.get_track_info(t["title"], t["artist"])
+        if info:
+            t["image"] = info["image"]
+
+    return jsonify(unsaved)
+
+@app.route("/api/recent/<station_id>")
+def recent_tracks(station_id):
+    import radio
+    return jsonify(radio.get_recent_tracks(station_id))
+
+@app.route("/api/spotify/play", methods=["POST"])
+def play_on_spotify():
+    body   = request.json
+    title  = body.get("title")
+    artist = body.get("artist")
+
+    sp = spotify.get_client()
+
+    info = spotify.get_track_info(title, artist)
+    if not info:
+        return jsonify({"error": "Track not found on Spotify"}), 404
+
+    devices = sp.devices()["devices"]
+    if not devices:
+        return jsonify({"error": "No active Spotify device found. Open Spotify on any device first."}), 400
+
+    device_id = next((d["id"] for d in devices if d["is_active"]), devices[0]["id"])
+    sp.start_playback(device_id=device_id, uris=[info["spotify_uri"]])
+
+    return jsonify({"ok": True})
+
+
+# ── Custom (recognition-based) stations ─────────────────────────────────
+
+@app.route("/api/custom-stations")
+def custom_stations():
+    import beograd
+    return jsonify(beograd.load_stations())
+
+
+@app.route("/api/custom/<station_id>/recognize", methods=["POST"])
+def custom_recognize(station_id):
+    import beograd, spotify
+
+    station = beograd.get_station(station_id)
+    if not station:
+        return jsonify({"error": f"Unknown station: {station_id}"}), 404
+
+    try:
+        track = beograd.recognize_station(station)
+
+        if not track:
+            return jsonify({"recognized": False}), 200
+
+        try:
+            info = spotify.get_track_info(track["title"], track["artist"])
+            if info:
+                track["image"]      = info["image"]
+                track["track_uri"]  = track.get("spotify_uri") or info["track_uri"]
+                track["artist_uri"] = info["artist_uri"]
+                track["album_uri"]  = info["album_uri"]
+                track["track_url"]  = info["track_url"]
+                track["artist_url"] = info["artist_url"]
+                track["album_url"]  = info["album_url"]
+
+                # Shazam matches have starts_at but no duration — complete
+                # the pair from Spotify so the progress bar can render.
+                if track.get("starts_at") and info.get("duration_ms") and (
+                    not track.get("ends_at") or track.get("estimated")
+                ):
+                    track["ends_at"] = track["starts_at"] + (info["duration_ms"] / 1000)
+                    track["estimated"] = False
+        except Exception as e:
+            print(f"Spotify enrichment error: {e}")
+
+        last_track = cache.get(f"{station_id}:last_track")
+        if last_track and last_track.get("title") != track.get("title"):
+            beograd.append_recent(station_id, last_track)
+        cache.set(f"{station_id}:last_track", track, ttl_seconds=None)
+
+        return jsonify({"recognized": True, "track": track})
+
+    except beograd.RateLimitError:
+        return jsonify({"error": "rate_limit"}), 429
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/custom/<station_id>/recent")
+def custom_recent(station_id):
+    import beograd, spotify
+
+    tracks = beograd.get_recent_tracks(station_id)
+
+    for t in tracks:
+        if "image" not in t:
+            try:
+                info = spotify.get_track_info(t["title"], t["artist"])
+                if info:
+                    t["image"] = info["image"]
+            except Exception:
+                pass
+
+    return jsonify(tracks)
+
+
+# ── Legacy Beograd routes — thin wrappers so existing clients keep working ──
+
+@app.route("/api/beograd/recognize", methods=["POST"])
+def beograd_recognize():
+    return custom_recognize("BEOGRAD_202")
+
+
+@app.route("/api/beograd/recent")
+def beograd_recent():
+    return custom_recent("BEOGRAD_202")
+
+
+@app.route("/api/beograd/call-count")
+def beograd_call_count():
+    import beograd
+    return jsonify(beograd.get_call_count())
+
+
+@app.route("/api/active", methods=["POST"])
+def set_active():
+    print("Received body:", request.json)
+    station_id = request.json.get("station_id")
+    radio.set_active_station(station_id)
+    return jsonify({"ok": True})
+
+@app.route("/api/heartbeat", methods=["POST"])
+def heartbeat():
+    radio.record_heartbeat()
+    return jsonify({"ok": True})
+
+@app.route("/api/recent-all")
+def recent_all():
+    import radio, os, json
+    result = {}
+    recent_dir = "recent_tracks"
+    if os.path.exists(recent_dir):
+        for filename in os.listdir(recent_dir):
+            if filename.endswith(".json"):
+                station_id = filename[:-5]
+                tracks = radio.get_recent_tracks(station_id)
+                result[station_id] = tracks[0] if tracks else None
+    return jsonify(result)
+
+@app.route("/api/lyrics")
+def lyrics_route():
+    title  = request.args.get("title")
+    artist = request.args.get("artist")
+    if not title or not artist:
+        return jsonify({"error": "Missing title or artist"}), 400
+    text = lyrics.get_lyrics(title, artist)
+    return jsonify({"lyrics": text})
+
+@app.route("/api/rp/discover")
+def rp_discover():
+    import requests
+    found = []
+    for chan in list(range(50, 100)) + [2050]:
+        try:
+            r = requests.get(
+                "https://api.radioparadise.com/api/get_block",
+                params={"chan": chan, "bitrate": 4, "info": "true"},
+                timeout=10,
+            )
+            r.raise_for_status()
+            ch = r.json().get("channel", {})
+            found.append({"probed": chan, "chan": ch.get("chan"),
+                          "title": ch.get("title"), "stream_name": ch.get("stream_name")})
+        except Exception as e:
+            found.append({"probed": chan, "error": str(e)[:100]})
+    return jsonify(found)
+
+@app.route("/api/rp/channels")
+def rp_channels():
+    import radioparadise
+    return jsonify(radioparadise.load_channels())
+
+
+@app.route("/api/rp/live/<chan>")
+def rp_live(chan):
+    import radioparadise, beograd, spotify
+
+    enriched = cache.get(f"rp:enriched:{chan}")
+    if enriched:
+        return jsonify(enriched)
+
+    track = radioparadise.get_live_track(chan)
+    if not track:
+        return jsonify({"error": "Nothing playing"}), 404
+
+    # RP supplies its own cover art, so only pull Spotify for the URIs
+    # that the save/play buttons need.
+    try:
+        info = spotify.get_track_info(track["title"], track["artist"])
+        if info:
+            if info.get("image"):
+                track["image"] = info["image"]
+            track["track_uri"]  = info["track_uri"]
+            track["artist_uri"] = info["artist_uri"]
+            track["album_uri"]  = info["album_uri"]
+            track["track_url"]  = info["track_url"]
+            track["artist_url"] = info["artist_url"]
+            track["album_url"]  = info["album_url"]
+
+    except Exception as e:
+        print(f"[rp] Spotify enrichment error: {e}")
+
+    sid        = radioparadise.station_id(chan)
+    last_track = cache.get(f"{sid}:last_track")
+    if last_track and last_track.get("title") != track.get("title"):
+        beograd.append_recent(sid, last_track)
+    cache.set(f"{sid}:last_track", track, ttl_seconds=None)
+
+    ttl = max(int(track["ends_at"] - __import__("time").time()), 5)
+    cache.set(f"rp:enriched:{chan}", track, ttl_seconds=ttl)
+
+    return jsonify(track)
+
+
+@app.route("/api/rp/recent/<chan>")
+def rp_recent(chan):
+    import radioparadise, beograd
+    return jsonify(beograd.get_recent_tracks(radioparadise.station_id(chan)))
+
+
+@app.route("/api/rp/recent-all")
+def rp_recent_all():
+    import radioparadise, beograd
+    result = {}
+    for ch in radioparadise.load_channels():
+        sid    = radioparadise.station_id(ch["chan"])
+        tracks = beograd.get_recent_tracks(sid)
+        result[str(ch["chan"])] = tracks[0] if tracks else None
+    return jsonify(result)
+
+@app.route("/api/linn/channels")
+def linn_channels():
+    import linn
+    return jsonify(linn.load_channels())
+
+
+@app.route("/api/linn/live/<cid>")
+def linn_live(cid):
+    import linn, beograd, spotify
+
+    enriched = cache.get(f"linn:enriched:{cid}")
+    if enriched:
+        return jsonify(enriched)
+
+    track = linn.get_live_track(cid)
+    if not track:
+        return jsonify({"error": "Nothing playing"}), 404
+
+    try:
+        info = spotify.get_track_info(track["title"], track["artist"])
+        if info:
+            if info.get("image"):
+                track["image"] = info["image"]
+            track["track_uri"]  = info["track_uri"]
+            track["artist_uri"] = info["artist_uri"]
+            track["album_uri"]  = info["album_uri"]
+            track["track_url"]  = info["track_url"]
+            track["artist_url"] = info["artist_url"]
+            track["album_url"]  = info["album_url"]
+    except Exception as e:
+        print(f"[linn] Spotify enrichment error: {e}")
+
+    sid        = linn.station_id(cid)
+    last_track = cache.get(f"{sid}:last_track")
+    if last_track and last_track.get("title") != track.get("title"):
+        beograd.append_recent(sid, last_track)
+    cache.set(f"{sid}:last_track", track, ttl_seconds=None)
+
+    cache.set(f"linn:enriched:{cid}", track, ttl_seconds=20)
+    return jsonify(track)
+
+
+@app.route("/api/linn/recent/<cid>")
+def linn_recent(cid):
+    import linn, beograd
+    return jsonify(beograd.get_recent_tracks(linn.station_id(cid)))
+
+
+@app.route("/api/linn/recent-all")
+def linn_recent_all():
+    import linn, beograd
+    result = {}
+    for ch in linn.load_channels():
+        tracks = beograd.get_recent_tracks(linn.station_id(ch["id"]))
+        result[ch["id"]] = tracks[0] if tracks else None
+    return jsonify(result)
+
+@app.route("/api/linn/debug/<cid>")
+def linn_debug(cid):
+    import linn, requests
+    channel = linn.get_channel(cid)
+    if not channel:
+        return jsonify({"error": f"no channel {cid}", "loaded": linn.load_channels()})
+
+    mount = linn._mount_for(channel)
+    resp = requests.get(
+        linn.RPC_URL,
+        params={"m": "streaminfo.get", "username": mount, "rid": mount},
+        timeout=10,
+    )
+    return jsonify({
+        "mount": mount,
+        "status": resp.status_code,
+        "content_type": resp.headers.get("Content-Type"),
+        "body": resp.text[:1500],
+    })
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000, host="0.0.0.0", use_reloader=False, threaded=True)

@@ -1,0 +1,855 @@
+/* ── Fonts ─────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+/* ── Tokens ────────────────────────────────────────────────────────────── */
+:root {
+  --bg:          #0e0e0e;
+  --surface:     #1a1a1a;
+  --surface-2:   #242424;
+  --accent:      #E8481C;
+  --accent-dim:  #b33614;
+  --text:        #f0f0f0;
+  --text-dim:    #888;
+  --text-muted:  #444;
+  --border:      #2a2a2a;
+  --radius:      10px;
+  --font-body:   'Space Grotesk', sans-serif;
+  --font-mono:   'Space Mono', monospace;
+}
+
+#root {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.app-main {
+  flex: 1;
+  padding-bottom: 2rem;
+}
+
+.app-header {
+  padding: 1.5rem 0 1rem;
+}
+
+.app-logo {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--accent);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+/* ── Track Card (shared) ───────────────────────────────────────────────── */
+.track-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.track-card-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  display: block;
+}
+
+.track-card-placeholder {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  color: var(--text-muted);
+}
+
+.track-card-body {
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.track-card-label {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+
+.track-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.track-card-artist {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.track-card-album {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 0.5rem;
+}
+
+.track-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
+/* ── Spotify links ─────────────────────────────────────────────────────── */
+.spotify-link {
+  cursor: pointer;
+  transition: color 0.15s;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+}
+
+.spotify-link:hover { text-decoration-color: currentColor; }
+.track-card-artist .spotify-link:hover { color: var(--text); }
+.track-card-title .spotify-link:hover  { color: var(--accent); }
+.track-card-album .spotify-link:hover  { color: var(--text-dim); }
+
+/* ── Not on Spotify label ──────────────────────────────────────────────── */
+.not-on-spotify-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0 1rem;
+}
+
+/* ── Now Playing (centered single card) ───────────────────────────────── */
+.now-playing-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+  min-width: 0;
+}
+
+.now-playing-wrap .track-card {
+  width: 100%;
+  max-width: 500px;
+}
+
+.now-playing-wrap .track-card-image,
+.now-playing-wrap .track-card-placeholder {
+  max-height: 300px;
+  object-fit: cover;
+}
+
+/* ── Progress Bar ──────────────────────────────────────────────────────── */
+.progress-bar-track {
+  width: 100%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 0.5s linear;
+}
+
+/* ── Audio Player ──────────────────────────────────────────────────────── */
+.play-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: none;
+  color: white;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s, transform 0.1s;
+  flex-shrink: 0;
+}
+
+.play-btn:hover { background: var(--accent-dim); }
+.play-btn:active { transform: scale(0.95); }
+
+.volume-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+}
+
+.volume-icon {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: none;
+}
+
+/* ── Save Button ───────────────────────────────────────────────────────── */
+.save-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.save-btn:hover { border-color: var(--text-dim); color: var(--text); }
+
+/* ── Modal ─────────────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(4px);
+}
+
+@media (min-width: 600px) { .modal-overlay { align-items: center; } }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 480px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 600px) { .modal { border-radius: var(--radius); } }
+
+.modal-title {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.modal-track {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.playlist-list {
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.playlist-list li {
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  transition: background 0.1s, color 0.1s;
+}
+
+.playlist-list li:hover { background: var(--surface-2); color: var(--text); }
+.playlist-list li.active { background: var(--accent); color: white; }
+
+.modal-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.modal-default-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.modal-default-label input { accent-color: var(--accent); }
+
+.modal-save-btn {
+  background: var(--accent);
+  border: none;
+  color: white;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.modal-save-btn:hover { background: var(--accent-dim); }
+.modal-save-btn:disabled { background: var(--surface-2); color: var(--text-muted); cursor: not-allowed; }
+
+.modal-error {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-family: var(--font-mono);
+}
+
+/* ── Unsaved / Recent Panel ────────────────────────────────────────────── */
+.unsaved-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0.75rem 1rem;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: color 0.15s, border-color 0.15s;
+  margin-bottom: 1.25rem;
+}
+
+.unsaved-toggle:hover { color: var(--text); border-color: var(--text-muted); }
+
+.recent-panel-header {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 1rem;
+}
+
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 900px) { .recent-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 600px) { .recent-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 560px) {
+  .now-playing-wrap .track-card { max-width: 100%; }
+}
+
+/* ── Home page ─────────────────────────────────────────────────────────── */
+.home {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 3rem;
+}
+
+@media (max-width: 480px) { .home-grid { grid-template-columns: 1fr; } }
+
+.radio-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2.5rem 1.5rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.radio-card:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.radio-card-emoji { font-size: 3rem; line-height: 1; }
+
+.radio-card-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.radio-card-sub {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* ── Back button ───────────────────────────────────────────────────────── */
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0.5rem 0;
+  margin-bottom: 0.5rem;
+  transition: color 0.15s;
+}
+
+.back-btn:hover { color: var(--accent); }
+
+/* ── Recognition button ────────────────────────────────────────────────── */
+.recognition-btn {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 1.5rem;
+  background: none;
+}
+
+.recognition-btn.idle     { color: var(--text-dim); }
+.recognition-btn.failed,
+.recognition-btn.ratelimit { color: var(--accent); border-color: var(--accent); }
+.recognition-btn.playing  { background: var(--accent); color: white; border-color: var(--accent); }
+.recognition-btn.recognizing,
+.recognition-btn.retrying { color: var(--text-muted); cursor: not-allowed; }
+
+/* ── Track Info Buttons (Artist / Title / Album) ──────────────────────── */
+.track-info-row {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.track-info-btn {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.1s;
+  text-align: left;
+}
+
+.track-info-btn:hover { filter: brightness(1.2); }
+.track-info-btn:active { transform: scale(0.98); }
+.track-info-btn:disabled { cursor: default; opacity: 0.5; }
+
+.track-info-btn.artist { background: rgba(232, 72, 28, 0.15); }
+.track-info-btn.title  { background: rgba(72, 160, 232, 0.15); }
+.track-info-btn.album  { background: rgba(120, 200, 120, 0.15); }
+
+.track-info-label {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.track-info-value-wrap {
+  width: 100%;
+  overflow: hidden;
+  display: block;
+}
+
+.track-info-value {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  display: inline-block;
+  width: 100%;
+}
+
+.track-info-value.can-marquee {
+  width: auto;
+}
+
+.track-info-btn:hover .track-info-value.can-marquee {
+  animation: marquee-scroll 8s linear infinite;
+}
+
+.marquee-gap { display: inline-block; }
+
+@keyframes marquee-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.track-info-btn.artist .track-info-value { color: #E8481C; }
+.track-info-btn.title  .track-info-value { color: #48A0E8; }
+.track-info-btn.album  .track-info-value { color: #78C878; }
+
+/* ── Track Info Buttons — vertical variant (recent cards) ──────────────── */
+.track-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0.5rem 0;
+}
+
+.track-info-col .track-info-btn {
+  flex: none;
+  width: 100%;
+}
+
+/* ── Two-column layout (desktop default) ─────────────────────────────────
+   Grid, not flex: we need the right column's min-height:0 to actually be
+   respected when sizing the row, so the station list can be compressed to
+   match the card instead of forcing the row open to fit all 13 stations. */
+.two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  align-items: start;
+}
+
+.col-left {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.col-left .track-card {
+  width: 100%;
+  max-width: 100%;
+}
+
+.col-left .now-playing-wrap {
+  margin-bottom: 0;
+  width: 100%;
+}
+
+.col-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  overflow: hidden;   /* height comes from inline style now */
+  overflow-y: auto;     /* list scrolls when it's taller than the card */
+  min-height: 0;  
+}
+
+/* ── Station list (right column — height follows the now-playing card) ── */
+.station-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.station-list::-webkit-scrollbar { display: none; }
+
+.radio-card-item {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.radio-card-item:hover {
+  background: var(--surface-2);
+  border-color: var(--text-muted);
+  transform: translateY(-1px);
+}
+
+.radio-card-item.active {
+  border-color: var(--accent);
+  background: rgba(232,72,28,0.08);
+}
+
+.radio-card-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.18;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.radio-card-item-emoji {
+  position: relative;
+  z-index: 2;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.radio-card-item-name {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  position: relative;
+  z-index: 2;
+  transition: color 0.15s;
+}
+
+.radio-card-item.active .radio-card-item-name { color: #ffffff; }
+
+.radio-card-item-track {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 90%;
+  margin-top: 0.2rem;
+  position: relative;
+  z-index: 2;
+}
+
+/* ── Responsive: stack columns on mobile ──────────────────────────────── */
+@media (max-width: 640px) {
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .col-right {
+    width: 100%;
+  }
+
+  .station-list {
+    max-height: 360px;
+  }
+
+  .radio-card-item {
+    height: 80px;
+  }
+}
+
+/* ── Lyrics ────────────────────────────────────────────────────────────── */
+.lyrics-wrap {
+  flex: 1;
+  min-width: 0;
+  margin-left: -0.75rem;
+  margin-right: -0.75rem;
+  width: calc(100% + 1.5rem);
+}
+
+.lyrics-toggle-btn {
+  width: 100%;
+  display: block;
+  padding: 0.75rem;
+  margin-top: 0.5rem;
+  background: rgba(139, 92, 246, 0.12);
+  border: none;
+  border-radius: var(--radius);
+  color: #c4b5fd;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.lyrics-toggle-btn:hover,
+.lyrics-toggle-btn.open {
+  background: rgba(139, 92, 246, 0.22);
+}
+
+.lyrics-panel {
+  max-height: 320px;
+  overflow-y: auto;
+  min-width: 0;
+  scrollbar-width: none;      /* Firefox */
+  -ms-overflow-style: none;   /* old Edge */
+  margin-top: 0.5rem;
+  padding: 1.5rem 1rem;
+  background: transparent;
+  border: none;
+  text-align: center;
+}
+
+.lyrics-panel::-webkit-scrollbar {
+  display: none;               /* Chrome, Safari, new Edge */
+}
+
+.lyrics-section {
+  margin-bottom: 1.75rem;
+}
+
+.lyrics-section:last-child {
+  margin-bottom: 0;
+}
+
+.lyrics-section-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+
+.lyrics-line {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--text);
+  margin: 0;
+}
+
+.lyrics-text {
+  white-space: pre-wrap;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text);
+  margin: 0;
+}
+
+.lyrics-line,
+.lyrics-section-label {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}

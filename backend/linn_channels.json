@@ -1,0 +1,28 @@
+[
+  {
+    "id": "LINN",
+    "name": "Linn",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": "http://radio.linn.co.uk:8003/autodj",
+    "stream_type": "icecast"
+  },
+
+  {
+    "id": "LINN_CLASSICAL",
+    "name": "Linn Classical",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": "http://radio.linn.co.uk:8004/autodj",
+    "stream_type": "icecast"
+  },
+
+  {
+    "id": "LINN_JAZZ",
+    "name": "Linn Jazz",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": "http://radio.linn.co.uk:8000/autodj",
+    "stream_type": "icecast"
+  }
+]

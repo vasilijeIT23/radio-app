@@ -1,0 +1,48 @@
+[
+  {
+    "id": "BEOGRAD_202",
+    "name": "Radio Beograd 202",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": "https://rtsradio-live.morescreens.com/RTS_2_004/playlist.m3u8",
+    "chunklist_url": "https://rtsradio-live.morescreens.com/RTS_2_004/audio/chunklist.m3u8",
+    "stream_type": "hls"
+  },  
+  {
+    "id": "RADIO_SKADAR",
+    "name": "Radio Skadar",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": " https://radioservis.me:8050/radioskadar",
+    "stream_type": "icecast",
+    "stream_format": "mp3"
+  },
+  {
+    "id": "RADIO_PARADISE_SERENITY",
+    "name": "RP Serenity",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": " https://stream.radioparadise.com/serenity-flac",
+    "stream_type": "icecast",
+    "stream_format": "mp3"
+  },
+  {
+    "id": "RADIO_PARADISE_2050",
+    "name": "RP 2050",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": " https://stream.radioparadise.com/radio2050-flac",
+    "stream_type": "icecast",
+    "stream_format": "mp3"
+  },
+  {
+    "id": "RADIO_PARADISE_KFAT",
+    "name": "RP KFAT",
+    "subtitle": "",
+    "emoji": "",
+    "stream_url": " https://stream.radioparadise.com/kfat-flac",
+    "stream_type": "icecast",
+    "stream_format": "mp3"
+  }
+
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "chan": 0,
+    "title": "Main Mix",
+    "emoji": "🎼",
+    "stream_url": "https://stream.radioparadise.com/flacm"
+  },
+  {
+    "chan": 1,
+    "title": "Mellow Mix",
+    "emoji": "🌙",
+    "stream_url": "https://stream.radioparadise.com/mellow-flacm"
+  },
+  {
+    "chan": 2,
+    "title": "RockIt!",
+    "emoji": "🎸",
+    "stream_url": "https://stream.radioparadise.com/rock-flacm"
+  },
+  {
+    "chan": 3,
+    "title": "The Globe",
+    "emoji": "🌍",
+    "stream_url": "https://stream.radioparadise.com/global-flacm"
+  },
+  {
+    "chan": 5,
+    "title": "Beyond...",
+    "emoji": "✨",
+    "stream_url": "https://stream.radioparadise.com/beyond-flacm"
+  }
+]

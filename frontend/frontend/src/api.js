@@ -1,0 +1,33 @@
+import axios from "axios"
+
+const api = axios.create({
+  baseURL: "http://100.86.123.81:5000",  // Flask backend
+})
+
+export const getStations    = () => api.get("/api/stations")
+export const getLiveTrack   = (stationId) => api.get(`/api/live/${stationId}`)
+export const getPlaylists   = () => api.get("/api/spotify/playlists")
+export const saveTrack      = (title, artist, playlistId) => api.post("/api/spotify/save", { title, artist, playlist_id: playlistId })
+export const getDefaults    = () => api.get("/api/spotify/defaults")
+export const setDefault     = (stationId, playlistId) => api.post("/api/spotify/defaults", { station_id: stationId, playlist_id: playlistId })
+export const playOnSpotify = (title, artist) => api.post("/api/spotify/play", { title, artist })
+export const setActiveStation = (stationId) => api.post("/api/active", { station_id: stationId })
+export const sendHeartbeat = () => api.post("/api/heartbeat")
+export const getRecentAll = () => api.get("/api/recent-all")
+export const getBeogradRecent  = () => api.get("/api/beograd/recent")
+export const recognizeBeograd  = () => api.post("/api/beograd/recognize")
+export const getRecentTracks   = (stationId) => api.get(`/api/recent/${stationId}`)
+export const getLyrics = (title, artist) =>
+  api.get("/api/lyrics", { params: { title, artist } })
+export const getCustomStations = () => api.get("/api/custom-stations")
+export const recognizeCustom   = (stationId) => api.post(`/api/custom/${stationId}/recognize`)
+export const getCustomRecent   = (stationId) => api.get(`/api/custom/${stationId}/recent`)
+export const getRpChannels  = () => api.get("/api/rp/channels")
+export const getRpLive      = (chan) => api.get(`/api/rp/live/${chan}`)
+export const getRpRecent    = (chan) => api.get(`/api/rp/recent/${chan}`)
+export const getRpRecentAll = () => api.get("/api/rp/recent-all")
+
+export const getLinnChannels  = () => api.get("/api/linn/channels")
+export const getLinnLive      = (cid) => api.get(`/api/linn/live/${cid}`)
+export const getLinnRecent    = (cid) => api.get(`/api/linn/recent/${cid}`)
+export const getLinnRecentAll = () => api.get("/api/linn/recent-all")
