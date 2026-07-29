@@ -253,7 +253,7 @@ def heartbeat():
 def recent_all():
     import radio, os, json
     result = {}
-    recent_dir = "recent_tracks"
+    recent_dir = radio.RECENT_TRACKS_DIR
     if os.path.exists(recent_dir):
         for filename in os.listdir(recent_dir):
             if filename.endswith(".json"):

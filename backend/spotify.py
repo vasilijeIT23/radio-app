@@ -7,7 +7,10 @@ from urllib.parse import quote
 import requests
 
 
-DEFAULTS_FILE = "station_defaults.json"
+DATA_DIR = os.getenv("DATA_DIR", ".")
+
+DEFAULTS_FILE = os.path.join(DATA_DIR, "station_defaults.json")
+SPOTIFY_CACHE = os.path.join(DATA_DIR, ".spotify_cache")
 
 SCOPE = "playlist-modify-public playlist-modify-private playlist-read-private user-modify-playback-state user-read-playback-state"
 
@@ -19,7 +22,7 @@ def get_auth_manager():
         client_secret=os.getenv("SPOTIFY_CLIENT_SECRET"),
         redirect_uri=os.getenv("SPOTIFY_REDIRECT_URI"),
         scope=SCOPE,
-        cache_path=".spotify_cache",  # stores tokens locally
+        cache_path=SPOTIFY_CACHE,  # stores tokens locally
         show_dialog=True,
     )
 

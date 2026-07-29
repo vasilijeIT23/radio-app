@@ -1,10 +1,13 @@
 import json
+import os
 import time
 import requests
 import cache
 
+DATA_DIR = os.getenv("DATA_DIR", ".")
+
 RP_API        = "https://api.radioparadise.com/api/get_block"
-CHANNELS_FILE = "rp_channels.json"
+CHANNELS_FILE = os.path.join(DATA_DIR, "rp_channels.json")
 
 
 def load_channels() -> list[dict]:

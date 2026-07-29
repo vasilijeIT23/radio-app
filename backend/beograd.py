@@ -34,9 +34,11 @@ if hasattr(ssl.SSLContext, "_load_windows_store_certs"):
     ssl.SSLContext._load_windows_store_certs = _patched_load_windows_store_certs
 
 
-STATIONS_FILE     = "stations.json"
-RECENT_TRACKS_DIR = "recent_tracks"
-CALL_COUNT_FILE   = "acrcloud_call_count.json"
+DATA_DIR = os.getenv("DATA_DIR", ".")
+
+STATIONS_FILE     = os.path.join(DATA_DIR, "stations.json")
+RECENT_TRACKS_DIR = os.path.join(DATA_DIR, "recent_tracks")
+CALL_COUNT_FILE   = os.path.join(DATA_DIR, "acrcloud_call_count.json")
 
 os.makedirs(RECENT_TRACKS_DIR, exist_ok=True)
 
