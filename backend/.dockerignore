@@ -2,8 +2,14 @@
 __pycache__
 *.pyc
 
-# Comes in via the ./backend/data:/data volume at runtime
-data
+# Mutable state — always supplied by the /data volume at runtime.
+data/recent_tracks
+data/.spotify_cache
+data/*_call_count.json
+
+# NOTE: data/*.json config (stations, channels, defaults) is deliberately
+# NOT excluded. It ships in the image so the entrypoint can seed an empty
+# DATA_DIR volume; otherwise a blank mount yields empty station lists.
 
 # Comes in via env_file (or Portainer stack env) at runtime
 .env
