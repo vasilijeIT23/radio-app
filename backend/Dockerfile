@@ -12,5 +12,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
+# Seeds an empty DATA_DIR volume with the config JSON baked into the image.
+RUN chmod +x /app/docker-entrypoint.sh
+
 EXPOSE 5000
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 CMD ["python", "app.py"]
