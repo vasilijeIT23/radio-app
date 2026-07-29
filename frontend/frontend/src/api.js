@@ -1,7 +1,7 @@
 import axios from "axios"
 
 const api = axios.create({
-  baseURL: "http://100.86.123.81:5000",  // Flask backend
+  baseURL: "",  // Flask backend
 })
 
 export const getStations    = () => api.get("/api/stations")

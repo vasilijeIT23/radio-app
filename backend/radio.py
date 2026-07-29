@@ -10,7 +10,8 @@ import json
 _active_station = {"id": "FIP_CULTES"}
 _last_heartbeat = {"time": 0}
 IDLE_TIMEOUT = 90  # seconds without heartbeat before going dormant
-RECENT_TRACKS_DIR = "recent_tracks"
+DATA_DIR = os.getenv("DATA_DIR", ".")
+RECENT_TRACKS_DIR = os.path.join(DATA_DIR, "recent_tracks")
 os.makedirs(RECENT_TRACKS_DIR, exist_ok=True)
 
 
@@ -74,7 +75,7 @@ def _headers():
     }
 
 
-CALL_COUNT_FILE = "rf_call_count.json"
+CALL_COUNT_FILE = os.path.join(DATA_DIR, "rf_call_count.json")
 
 
 

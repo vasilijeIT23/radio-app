@@ -1,0 +1,14 @@
+# core.autocrlf=true on this machine was writing CRLF into the repo.
+# These files are consumed by Linux tooling and must be LF:
+#   .dockerignore — a trailing \r becomes part of the pattern, so "data"
+#                   silently stops matching and the folder lands in the image
+#   Dockerfile    — parser is CRLF-tolerant but not reliably so
+#   *.conf/*.yml  — nginx/compose configs read inside containers
+Dockerfile      text eol=lf
+*.dockerignore  text eol=lf
+.dockerignore   text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.conf          text eol=lf
+*.sh            text eol=lf
+*.py            text eol=lf

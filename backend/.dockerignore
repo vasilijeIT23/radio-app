@@ -1,0 +1,9 @@
+.venv
+__pycache__
+*.pyc
+
+# Comes in via the ./backend/data:/data volume at runtime
+data
+
+# Comes in via env_file (or Portainer stack env) at runtime
+.env

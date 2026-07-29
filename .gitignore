@@ -8,3 +8,14 @@ backend/__pycache__/
 backend/venv/
 frontend/node_modules/
 frontend/dist/
+
+# Spotify OAuth cache — holds a live refresh token. Never commit.
+# Bare name matches at any depth (repo root, backend/, backend/data/).
+.spotify_cache
+
+# Mutable runtime state — regenerated at runtime, churns every poll.
+# Config JSON (stations/*_channels/station_defaults) stays tracked.
+backend/data/recent_tracks/
+backend/data/*_call_count.json
+recent_tracks/
+rf_call_count.json

@@ -1,12 +1,15 @@
 import json
+import os
 import re
 import time
 import requests
 import cache
 from urllib.parse import quote, urlsplit, urlunsplit
 
+DATA_DIR = os.getenv("DATA_DIR", ".")
+
 RPC_URL       = "https://radio.linn.co.uk:2199/external/rpc.php"
-CHANNELS_FILE = "linn_channels.json"
+CHANNELS_FILE = os.path.join(DATA_DIR, "linn_channels.json")
 
 
 def _encode_url(url: str | None) -> str | None:
