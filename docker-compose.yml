@@ -1,10 +1,21 @@
 services:
   backend:
     build: ./backend
-    env_file:
-      - ./backend/.env
+    # No env_file: backend/.env is gitignored, so it does not exist in a
+    # Portainer git checkout. Values come from the stack's environment
+    # variables instead (Portainer: Stacks -> Environment variables).
+    # The ":?" form fails the deploy with a clear message if a variable is
+    # missing, rather than starting up and failing later on an auth call.
     environment:
       - DATA_DIR=/data
+      - RADIOFRANCE_API_KEY=${RADIOFRANCE_API_KEY:?set RADIOFRANCE_API_KEY in the stack env}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:?set SPOTIFY_CLIENT_ID in the stack env}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET:?set SPOTIFY_CLIENT_SECRET in the stack env}
+      - SPOTIFY_REDIRECT_URI=${SPOTIFY_REDIRECT_URI:?set SPOTIFY_REDIRECT_URI in the stack env}
+      - ACRCLOUD_HOST=${ACRCLOUD_HOST:?set ACRCLOUD_HOST in the stack env}
+      - ACRCLOUD_KEY=${ACRCLOUD_KEY:?set ACRCLOUD_KEY in the stack env}
+      - ACRCLOUD_SECRET=${ACRCLOUD_SECRET:?set ACRCLOUD_SECRET in the stack env}
+      - GENIUS_ACCESS_TOKEN=${GENIUS_ACCESS_TOKEN:-}
     volumes:
       - ./backend/data:/data
     ports:
