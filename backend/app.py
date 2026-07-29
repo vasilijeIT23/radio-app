@@ -1,6 +1,7 @@
 from flask import Flask, jsonify, request, redirect
 from flask_cors import CORS
 from dotenv import load_dotenv
+import os
 import radio
 import spotify
 import cache
@@ -57,7 +58,10 @@ def spotify_callback():
     if not code:
         return "Missing code", 400
     spotify.handle_callback(code)
-    return redirect("http://localhost:3000")
+    # Where to send the browser once the token is stored. Hardcoding a host
+    # breaks as soon as the app is reached over anything but plain localhost
+    # (Tailscale, a reverse proxy, a LAN IP), so take it from the env.
+    return redirect(os.getenv("FRONTEND_URL", "http://127.0.0.1:4173"))
 
 @app.route("/api/spotify/playlists")
 def playlists():
