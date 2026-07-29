@@ -16,6 +16,10 @@ services:
       - ACRCLOUD_KEY=${ACRCLOUD_KEY:?set ACRCLOUD_KEY in the stack env}
       - ACRCLOUD_SECRET=${ACRCLOUD_SECRET:?set ACRCLOUD_SECRET in the stack env}
       - GENIUS_ACCESS_TOKEN=${GENIUS_ACCESS_TOKEN:-}
+      # Where /callback sends the browser after Spotify login. Set this to
+      # the same origin you actually open the app on (e.g. the Tailscale
+      # https URL), otherwise login lands on a dead host.
+      - FRONTEND_URL=${FRONTEND_URL:-http://127.0.0.1:4173}
     volumes:
       - ./backend/data:/data
     ports:
