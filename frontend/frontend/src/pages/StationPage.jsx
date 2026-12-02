@@ -1,19 +1,24 @@
 import { useState, useRef, useEffect, useCallback } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { getCustomStations, recognizeCustom, getCustomRecent } from "../api"
-import SaveButton from "../components/SaveButton"
-import SpotifyPlayButton from "../components/SpotifyPlayButton"
-import ProgressBar from "../components/ProgressBar"
+import PlayerLayout from "../components/PlayerLayout"
 import StreamPlayer from "../components/StreamPlayer"
-import TrackInfoButtons from "../components/TrackInfoButtons"
-import LyricsPanel from "../components/LyricsPanel"
+import { songKey } from "../hooks/useLiveTrack"
+import { useRecent } from "../hooks/useHistory"
 
 const SCHEDULE_AHEAD  = 15000
 const MAX_FAILURES    = 5
 const RETRY_DELAY     = 30000
 const NO_TIMING_DELAY = 15000
 
-const PLACEHOLDER_TRACK = { title: "—", artist: "—", album: "—" }
+const LABELS = {
+  idle:        "Press play to start",
+  recognizing: "Recognizing...",
+  retrying:    "Retrying...",
+  playing:     "Now playing",
+  failed:      "Recognition failed",
+  ratelimit:   "Daily limit reached",
+}
 
 function computeNextDelay(endsAt) {
   const msLeft = endsAt ? (endsAt * 1000) - Date.now() : null
@@ -24,11 +29,11 @@ function StationPage() {
   const { stationId } = useParams()
   const navigate = useNavigate()
 
-  const [station, setStation]       = useState(null)
-  const [status, setStatus]         = useState("idle")
-  const [track, setTrack]           = useState(null)
-  const [recentTracks, setRecent]   = useState([])
-  const [showRecent, setShowRecent] = useState(false)
+  const [station, setStation] = useState(null)
+  const [problem, setProblem] = useState(null)   // why the station can't be shown
+  const [status, setStatus]   = useState("idle")
+  const [track, setTrack]     = useState(null)
+  const recent = useRecent(stationId, getCustomRecent, songKey(track))
 
   const timeoutRef      = useRef(null)
   const failureCount    = useRef(0)
@@ -39,12 +44,12 @@ function StationPage() {
 
   useEffect(() => {
     getCustomStations()
-      .then(res => setStation(res.data.find(s => s.id === stationId) || null))
-      .catch(() => setStation(null))
-  }, [stationId])
-
-  useEffect(() => {
-    getCustomRecent(stationId).then(res => setRecent(res.data)).catch(() => {})
+      .then(res => {
+        const found = res.data.find(s => s.id === stationId) || null
+        setStation(found)
+        setProblem(found ? null : "Station not found")
+      })
+      .catch(() => setProblem("Couldn't load the station"))
   }, [stationId])
 
   useEffect(() => {
@@ -72,12 +77,7 @@ function StationPage() {
       const res = await recognizeCustom(stationId)
       if (!activeRef.current || generation !== generationRef.current) return
 
-      const { recognized, track: newTrack, error } = res.data
-
-      if (error === "rate_limit") {
-        setStatus("ratelimit")
-        return
-      }
+      const { recognized, track: newTrack } = res.data
 
       if (!recognized) {
         failureCount.current += 1
@@ -92,21 +92,21 @@ function StationPage() {
 
       failureCount.current = 0
 
-      if (currentTrackRef.current && currentTrackRef.current.title !== newTrack.title) {
-        getCustomRecent(stationId).then(res => setRecent(res.data)).catch(() => {})
-      }
-
       currentTrackRef.current = newTrack
       setTrack(newTrack)
       setStatus("playing")
 
       schedule(computeNextDelay(newTrack.ends_at), false)
 
-    } catch {
+    } catch (err) {
       if (!activeRef.current || generation !== generationRef.current) return
+      // Recognition limit reached (HTTP 429). Keep retrying: the limit is on
+      // the backup service only, so Shazam may still name the next song.
+      const limited = err.response?.status === 429
+      if (limited) setStatus("ratelimit")
       failureCount.current += 1
       if (failureCount.current >= MAX_FAILURES) {
-        setStatus("failed")
+        setStatus(limited ? "ratelimit" : "failed")
         return
       }
       schedule(RETRY_DELAY, true)
@@ -137,106 +137,29 @@ function StationPage() {
 
   if (!station) {
     return (
-      <div className="app">
-        <header className="app-header">
-          <button className="back-btn" onClick={() => navigate("/")}>← Back</button>
-        </header>
-        <main className="app-main">
-          <p className="recent-panel-header">Loading station…</p>
-        </main>
+      <div className="screen">
+        <div className="scroll">
+          <div className="app station single">
+            <header className="top">
+              <button className="back-btn" onClick={() => navigate("/")}>← Back</button>
+            </header>
+            <p className="page-note">{problem || "Loading station…"}</p>
+          </div>
+        </div>
       </div>
     )
   }
 
-  const displayTrack = track || PLACEHOLDER_TRACK
-
-  const cardLabel = {
-    idle:        "Press play to start",
-    recognizing: "Recognizing...",
-    retrying:    "Retrying...",
-    playing:     "Now playing",
-    failed:      "Recognition failed",
-    ratelimit:   "Daily limit reached",
-  }[status]
-
   return (
-    <div className="app">
-      <header className="app-header">
-        <button className="back-btn" onClick={() => { handlePlayingChange(false); navigate("/") }}>
-          ← Back
-        </button>
-        <span className="app-logo">{station.name}</span>
-      </header>
-
-      <main className="app-main">
-        <div className="now-playing-wrap">
-          <div className="track-card">
-            {track?.image
-              ? <img className="track-card-image" src={track.image} alt={track.title} />
-              : (
-                <div className="track-card-placeholder">
-                  {track && !track.track_uri
-                    ? <span className="not-on-spotify-label">Not on Spotify</span>
-                    : "♪"}
-                </div>
-              )
-            }
-
-            <div className="track-card-body">
-              <p className="track-card-label">{cardLabel}</p>
-
-              <ProgressBar startsAt={track?.starts_at} endsAt={track?.ends_at} />
-
-              <TrackInfoButtons track={displayTrack} />
-
-              <div className="track-card-actions">
-                <StreamPlayer station={station} onPlayingChange={handlePlayingChange} />
-              </div>
-
-              {track && (
-                <>
-                  <div className="track-card-actions">
-                    <SaveButton track={track} stationId={stationId} />
-                    <SpotifyPlayButton track={track} />
-                  </div>
-                  <div className="track-card-actions">
-                    <LyricsPanel key={`${track.title}-${track.artist}`} track={track} />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {recentTracks.length > 0 && (
-          <>
-            <button className="unsaved-toggle" onClick={() => setShowRecent(!showRecent)}>
-              {showRecent ? "▲ Hide recent" : "▼ Recently played"}
-            </button>
-            {showRecent && (
-              <div>
-                <p className="recent-panel-header">Recently played · {recentTracks.length} tracks</p>
-                <div className="recent-grid">
-                  {recentTracks.map((t, i) => (
-                    <div key={i} className="track-card">
-                      {t.image
-                        ? <img className="track-card-image" src={t.image} alt={t.title} />
-                        : <div className="track-card-placeholder">♪</div>}
-                      <div className="track-card-body">
-                        <TrackInfoButtons track={t} vertical />
-                        <div className="track-card-actions">
-                          <SaveButton track={t} stationId={stationId} />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-    </div>
+    <PlayerLayout
+      name={station.name}
+      onBack={() => { handlePlayingChange(false); navigate("/") }}
+      label={LABELS[status]}
+      track={track}
+      player={<StreamPlayer station={station} onPlayingChange={handlePlayingChange} />}
+      stationId={stationId}
+      recent={recent}
+    />
   )
 }
 

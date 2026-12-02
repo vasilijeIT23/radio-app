@@ -1,13 +1,22 @@
 import { useRef, useState, useEffect } from "react"
+import { useVolume } from "../hooks/useVolume"
+import PlayerControls from "./PlayerControls"
 
 const BUFFER_DELAY_S = 15  // HLS only: sit 15s behind live so the card
                            // updates before you hear the song
 
-function StreamPlayer({ station, onPlayingChange, autoPlay = false }) {
+const ignore = () => {}
+
+function StreamPlayer({ station, onPlayingChange = ignore, autoPlay = false }) {
   const audioRef = useRef(null)
   const hlsRef   = useRef(null)
   const [playing, setPlaying] = useState(false)
-  const [volume, setVolume]   = useState(0.5)
+  const [volume, setVolume]   = useVolume(0.5)
+
+  // Before the effects below, so it never starts louder than the slider shows
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume
+  }, [volume])
 
   // Kept in a ref so effects never need it as a dependency — the parent
   // redefines this callback every render, and depending on it directly
@@ -90,30 +99,14 @@ function StreamPlayer({ station, onPlayingChange, autoPlay = false }) {
   }
 
   const handleVolume = (e) => {
-    const val = parseFloat(e.target.value)
-    setVolume(val)
-    if (audioRef.current) audioRef.current.volume = val
+    setVolume(parseFloat(e.target.value))
   }
 
-  const volumeIcon = volume === 0 ? "🔇" : volume < 0.4 ? "🔈" : volume < 0.7 ? "🔉" : "🔊"
-
   return (
-    <div style={{ width: "100%" }}>
+    <>
       <audio ref={audioRef} preload="auto" />
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-        <button className="play-btn" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
-          <span style={{ marginLeft: playing ? "0px" : "2px" }}>{playing ? "⏸" : "▶"}</span>
-        </button>
-        <div className="volume-control">
-          <span className="volume-icon">{volumeIcon}</span>
-          <input
-            type="range" className="volume-slider"
-            min="0" max="1" step="0.01"
-            value={volume} onChange={handleVolume}
-          />
-        </div>
-      </div>
-    </div>
+      <PlayerControls playing={playing} onToggle={toggle} volume={volume} onVolume={handleVolume} />
+    </>
   )
 }
 

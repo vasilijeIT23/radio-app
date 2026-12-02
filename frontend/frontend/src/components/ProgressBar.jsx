@@ -18,11 +18,12 @@ function ProgressBar({ startsAt, endsAt }) {
     return () => clearInterval(interval)
   }, [startsAt, endsAt])
 
-  if (!startsAt || !endsAt) return null
+  // Without times the bar is hidden but keeps its space
+  const known = startsAt && endsAt
 
   return (
-    <div className="progress-bar-track">
-      <div className="progress-bar-fill" style={{ width: `${progress * 100}%` }} />
+    <div className={known ? "progress-bar-track" : "progress-bar-track unknown"}>
+      <div className="progress-bar-fill" style={{ width: `${known ? progress * 100 : 0}%` }} />
     </div>
   )
 }

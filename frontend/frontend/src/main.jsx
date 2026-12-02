@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import FipPage from './pages/FipPage'
 import StationPage from './pages/StationPage'
 import './index.css'
+import './App.css'
 import RpPage from './pages/RpPage'
 import LinnPage from './pages/LinnPage'
 

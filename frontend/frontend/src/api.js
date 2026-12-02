@@ -8,6 +8,9 @@ export const getStations    = () => api.get("/api/stations")
 export const getLiveTrack   = (stationId) => api.get(`/api/live/${stationId}`)
 export const getPlaylists   = () => api.get("/api/spotify/playlists")
 export const saveTrack      = (title, artist, playlistId) => api.post("/api/spotify/save", { title, artist, playlist_id: playlistId })
+export const getSpotifyStatus = () => api.get("/api/spotify/status")
+// A page the browser is sent to, not a request: Spotify shows its own login
+export const SPOTIFY_LOGIN_URL = "/api/spotify/login"
 export const getDefaults    = () => api.get("/api/spotify/defaults")
 export const setDefault     = (stationId, playlistId) => api.post("/api/spotify/defaults", { station_id: stationId, playlist_id: playlistId })
 export const playOnSpotify = (title, artist) => api.post("/api/spotify/play", { title, artist })

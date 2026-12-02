@@ -1,36 +1,33 @@
-const STATION_META = {
-  FIP:                { emoji: "🎵", short: "Main" },
-  FIP_ROCK:           { emoji: "🎸", short: "Rock" },
-  FIP_JAZZ:           { emoji: "🎷", short: "Jazz" },
-  FIP_GROOVE:         { emoji: "🕺", short: "Groove" },
-  FIP_WORLD:          { emoji: "🌍", short: "Monde" },
-  FIP_NOUVEAUTES:     { emoji: "✨", short: "Nouveautés" },
-  FIP_REGGAE:         { emoji: "🌿", short: "Reggae" },
-  FIP_ELECTRO:        { emoji: "⚡", short: "Electro" },
-  FIP_METAL:          { emoji: "🤘", short: "Metal" },
-  FIP_POP:            { emoji: "🎤", short: "Pop" },
-  FIP_HIP_HOP:        { emoji: "🎧", short: "Hip-Hop" },
-  FIP_CULTES:         { emoji: "👑", short: "Cultes" },
-  FIP_SACRE_FRANCAIS: { emoji: "🇫🇷", short: "Sacré fr." },
+const SHORT_NAMES = {
+  FIP:                "Main",
+  FIP_ROCK:           "Rock",
+  FIP_JAZZ:           "Jazz",
+  FIP_GROOVE:         "Groove",
+  FIP_WORLD:          "Monde",
+  FIP_NOUVEAUTES:     "Nouveautés",
+  FIP_REGGAE:         "Reggae",
+  FIP_ELECTRO:        "Electro",
+  FIP_METAL:          "Metal",
+  FIP_POP:            "Pop",
+  FIP_HIP_HOP:        "Hip-Hop",
+  FIP_CULTES:         "Cultes",
+  FIP_SACREFRANCAIS:  "Sacré fr.",
 }
 
+const BLANK = " "   // keeps the line's height when there is no song
+
 function RadioCard({ station, selected, lastTrack, onSelect }) {
-  const meta = STATION_META[station.id] || { emoji: "📻", short: station.title.replace("FIP ", "") }
+  const song = lastTrack && [lastTrack.artist, lastTrack.title].filter(Boolean).join(" — ")
 
   return (
     <button
-      className={`radio-card-item ${station.id === selected ? "active" : ""}`}
+      className="channel"
+      aria-pressed={station.id === selected}
       onClick={() => onSelect(station.id)}
     >
-      {lastTrack?.image && (
-        <img className="radio-card-bg" src={lastTrack.image} alt="" />
-      )}
-      <span className="radio-card-item-name">{meta.short}</span>
-      {lastTrack && (
-        <span className="radio-card-item-track">
-          {lastTrack.artist} — {lastTrack.title}
-        </span>
-      )}
+      {lastTrack?.image && <img src={lastTrack.image} alt="" />}
+      <span className="channel-name">{SHORT_NAMES[station.id] || station.title.replace("FIP ", "")}</span>
+      <span className="channel-song">{song || BLANK}</span>
     </button>
   )
 }
