@@ -1,6 +1,8 @@
 import os
 import spotipy
-from spotipy.oauth2 import SpotifyOAuth
+from spotipy.exceptions import SpotifyException
+from spotipy.oauth2 import SpotifyOAuth, SpotifyOauthError
+import threading
 from dotenv import load_dotenv
 import json
 from urllib.parse import quote
@@ -16,6 +18,16 @@ SCOPE = "playlist-modify-public playlist-modify-private playlist-read-private us
 
 load_dotenv()
 
+
+# spotipy rewrites the login file in place, so two requests refreshing at once
+# can read it half-written or leave it broken.
+_token_lock = threading.RLock()
+
+
+class NotConnectedError(Exception):
+    """No usable Spotify login is stored — the user has to log in (again)."""
+
+
 def get_auth_manager():
     return SpotifyOAuth(
         client_id=os.getenv("SPOTIFY_CLIENT_ID"),
@@ -24,18 +36,88 @@ def get_auth_manager():
         scope=SCOPE,
         cache_path=SPOTIFY_CACHE,  # stores tokens locally
         show_dialog=True,
+        requests_timeout=5,
     )
 
     
+def _get_valid_token() -> str:
+    """
+    Read the stored login, refreshing it if it has expired.
+
+    spotipy's own get_access_token() falls back to opening a browser and
+    waiting for input when no login is stored. On a server that hangs or
+    crashes the request, so check the stored login ourselves and raise
+    NotConnectedError instead.
+    """
+    auth_manager = get_auth_manager()
+    try:
+        with _token_lock:
+            token_info = auth_manager.validate_token(
+                auth_manager.cache_handler.get_cached_token()
+            )
+    except SpotifyOauthError as e:
+        # invalid_grant = the login was revoked. Anything else (wrong client
+        # secret, Spotify down) would not be fixed by logging in again.
+        if e.error == "invalid_grant":
+            raise NotConnectedError("Spotify login was revoked") from e
+        raise
+    if not token_info:
+        raise NotConnectedError("No Spotify login stored")
+    return token_info["access_token"]
+
+
+def _expire_token(access_token: str):
+    """Spotify rejected this token early: make the next read refresh it."""
+    with _token_lock:
+        handler = get_auth_manager().cache_handler
+        token_info = handler.get_cached_token()
+        if token_info and token_info["access_token"] == access_token:
+            token_info["expires_at"] = 0
+            handler.save_token_to_cache(token_info)
+
+
+class _Client(spotipy.Spotify):
+    """Refreshes once if Spotify rejects a token that hasn't expired yet."""
+
+    def _internal_call(self, *args, **kwargs):
+        try:
+            return super()._internal_call(*args, **kwargs)
+        except SpotifyException as e:
+            if e.http_status != 401:
+                raise
+        _expire_token(self._auth)
+        self._auth = _get_valid_token()   # NotConnectedError if it was revoked
+        try:
+            return super()._internal_call(*args, **kwargs)
+        except SpotifyException as e:
+            if e.http_status == 401:
+                raise NotConnectedError("Spotify rejected the login") from e
+            raise
+
+
 def get_client() -> spotipy.Spotify:
-    return spotipy.Spotify(auth_manager=get_auth_manager())
+    return _Client(auth=_get_valid_token())
+
+def is_connected() -> bool:
+    try:
+        _get_valid_token()
+        return True
+    except NotConnectedError:
+        return False
 
 def get_login_url() -> str:
     return get_auth_manager().get_authorize_url()
 
 def handle_callback(code: str):
     auth_manager = get_auth_manager()
-    auth_manager.get_access_token(code)
+    # check_cache=False: otherwise spotipy tries the old stored login first
+    # and never uses the new code — so a revoked login could not be replaced.
+    with _token_lock:
+        token = auth_manager.get_access_token(code, as_dict=False, check_cache=False)
+        # spotipy only logs a warning when it can't write the file
+        stored = auth_manager.cache_handler.get_cached_token()
+    if not stored or stored["access_token"] != token:
+        raise RuntimeError(f"Could not save the Spotify login to {SPOTIFY_CACHE}")
 
 def save_track_to_playlist(playlist_id: str, track_title: str, track_artist: str) -> bool:
     sp = get_client()
@@ -72,13 +154,10 @@ def set_default(station_id: str, playlist_id: str):
 def get_default_playlist(station_id: str) -> str | None:
     return get_defaults().get(station_id)
 
-def get_user_playlists() -> list[dict] | None:
+def get_user_playlists() -> list[dict]:
     sp = get_client()
     playlists = sp.current_user_playlists()
-    clean = [{"id": item["id"], "name": item["name"]} for item in playlists["items"]]
-    if not clean:
-        return None
-    return clean
+    return [{"id": item["id"], "name": item["name"]} for item in playlists["items"]]
 
 def get_track_info(title: str, artist: str) -> dict | None:
     sp = get_client()

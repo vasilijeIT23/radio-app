@@ -264,7 +264,8 @@ def recognize_acrcloud(snippet: bytes) -> dict | None:
     code = result.get("status", {}).get("code")
     msg  = result.get("status", {}).get("msg")
 
-    is_limit_error = code in (3001, 3003) or (msg and "limit exceed" in msg.lower())
+    # 3003 = limit reached. (3001 = wrong access key, which waiting won't fix.)
+    is_limit_error = code == 3003 or (msg and "limit exceed" in msg.lower())
 
     if is_limit_error:
         print(f"[beograd] ✗ ACRCloud limit reached (code={code}, msg={msg!r})")
@@ -433,6 +434,8 @@ def _save_recent(station_id: str, tracks: list[dict]):
 
 
 def append_recent(station_id: str, track: dict):
+    from radio import without_failed_lookup
+    track = without_failed_lookup(track)
     tracks = _load_recent(station_id)
     if tracks and tracks[0].get("title") == track.get("title"):
         print(f"[JSON SKIP] {station_id}: '{track.get('title')}' already newest")

@@ -1,6 +1,7 @@
 from flask import Flask, jsonify, request, redirect
 from flask_cors import CORS
 from dotenv import load_dotenv
+from spotipy.exceptions import SpotifyException
 import os
 import radio
 import spotify
@@ -14,6 +15,41 @@ CORS(app)
 
 with app.app_context():
     radio.start_polling()
+
+
+@app.errorhandler(spotify.NotConnectedError)
+def spotify_not_connected(_e):
+    return jsonify({"error": "Spotify is not connected", "code": "not_connected"}), 401
+
+
+def lookup_on_spotify(track):
+    """
+    Look a track up on Spotify. Returns (info, status) so the client can tell
+    a song that isn't on Spotify from a login problem or an outage:
+    found | not_found | not_connected | error
+    """
+    try:
+        info = spotify.get_track_info(track["title"], track["artist"])
+        return info, ("found" if info else "not_found")
+    except spotify.NotConnectedError:
+        return None, "not_connected"
+    except Exception as e:
+        print(f"[spotify] Lookup error for '{track.get('title')}': {e}")
+        return None, "error"
+
+
+def cache_enriched(key, track, ttl_seconds):
+    """
+    Cache a looked-up track. A failed lookup must not stick for the rest of
+    the song: skip the cache while disconnected, keep outages only briefly.
+    """
+    status = track.get("spotify_status")
+    if status == "not_connected":
+        return
+    if status == "error":
+        ttl_seconds = min(ttl_seconds, 15)
+    cache.set(key, track, ttl_seconds=ttl_seconds)
+
 
 @app.route("/api/stations")
 def stations():
@@ -29,22 +65,19 @@ def live(station_id):
     if not track:
         return jsonify({"error": "Nothing playing"}), 404
 
-    try:
-        info = spotify.get_track_info(track["title"], track["artist"])
-        if info:
-            track["image"]       = info["image"]
-            track["spotify_uri"] = info["spotify_uri"]
-            track["track_url"]   = info["track_url"]
-            track["artist_url"]  = info["artist_url"]
-            track["album_url"]   = info["album_url"]
-            track["track_uri"]   = info["track_uri"]
-            track["artist_uri"]  = info["artist_uri"]
-            track["album_uri"]   = info["album_uri"]
-    except Exception:
-        pass
+    info, track["spotify_status"] = lookup_on_spotify(track)
+    if info:
+        track["image"]       = info["image"]
+        track["spotify_uri"] = info["spotify_uri"]
+        track["track_url"]   = info["track_url"]
+        track["artist_url"]  = info["artist_url"]
+        track["album_url"]   = info["album_url"]
+        track["track_uri"]   = info["track_uri"]
+        track["artist_uri"]  = info["artist_uri"]
+        track["album_uri"]   = info["album_uri"]
 
     ttl = max(int(track.get("ends_at", 0) - __import__("time").time()), 10) if track.get("ends_at") else 60
-    cache.set(f"enriched:{station_id}", track, ttl_seconds=ttl)
+    cache_enriched(f"enriched:{station_id}", track, ttl)
 
     return jsonify(track)
 
@@ -54,14 +87,32 @@ def spotify_login():
 
 @app.route("/callback")
 def spotify_callback():
-    code = request.args.get("code")
-    if not code:
-        return "Missing code", 400
-    spotify.handle_callback(code)
     # Where to send the browser once the token is stored. Hardcoding a host
     # breaks as soon as the app is reached over anything but plain localhost
     # (Tailscale, a reverse proxy, a LAN IP), so take it from the env.
-    return redirect(os.getenv("FRONTEND_URL", "http://127.0.0.1:4173"))
+    frontend_url = os.getenv("FRONTEND_URL", "http://127.0.0.1:4173").rstrip("/")
+
+    # Spotify sends ?error=access_denied when the user presses Cancel.
+    code = request.args.get("code")
+    if not code:
+        return redirect(f"{frontend_url}/?spotify=denied")
+
+    try:
+        spotify.handle_callback(code)
+    except Exception as e:
+        print(f"[spotify] Login failed: {e}")
+        return redirect(f"{frontend_url}/?spotify=failed")
+    return redirect(f"{frontend_url}/")
+
+@app.route("/api/spotify/status")
+def spotify_status():
+    try:
+        return jsonify({"connected": spotify.is_connected()})
+    except Exception as e:
+        # Could not check (Spotify down, wrong client secret) — not the same
+        # as being logged out, so don't tell the user to log in.
+        print(f"[spotify] Status check failed: {e}")
+        return jsonify({"connected": None})
 
 @app.route("/api/spotify/playlists")
 def playlists():
@@ -134,14 +185,25 @@ def play_on_spotify():
 
     info = spotify.get_track_info(title, artist)
     if not info:
-        return jsonify({"error": "Track not found on Spotify"}), 404
+        return jsonify({"error": "Track not found on Spotify", "code": "not_found"}), 404
 
     devices = sp.devices()["devices"]
     if not devices:
-        return jsonify({"error": "No active Spotify device found. Open Spotify on any device first."}), 400
+        return jsonify({"error": "No active Spotify device found. Open Spotify on any device first.",
+                        "code": "no_device"}), 400
 
     device_id = next((d["id"] for d in devices if d["is_active"]), devices[0]["id"])
-    sp.start_playback(device_id=device_id, uris=[info["spotify_uri"]])
+    try:
+        sp.start_playback(device_id=device_id, uris=[info["spotify_uri"]])
+    except SpotifyException as e:
+        # 404 here means the device went offline since we listed it.
+        if e.http_status == 404:
+            return jsonify({"error": "Spotify device is no longer available", "code": "no_device"}), 400
+        if e.http_status == 403:
+            if e.reason == "PREMIUM_REQUIRED":
+                return jsonify({"error": "Playing on Spotify needs Premium", "code": "refused"}), 403
+            return jsonify({"error": "This Spotify device refused to play", "code": "device_refused"}), 403
+        raise
 
     return jsonify({"ok": True})
 
@@ -168,8 +230,8 @@ def custom_recognize(station_id):
         if not track:
             return jsonify({"recognized": False}), 200
 
+        info, track["spotify_status"] = lookup_on_spotify(track)
         try:
-            info = spotify.get_track_info(track["title"], track["artist"])
             if info:
                 track["image"]      = info["image"]
                 track["track_uri"]  = track.get("spotify_uri") or info["track_uri"]
@@ -255,15 +317,31 @@ def heartbeat():
 
 @app.route("/api/recent-all")
 def recent_all():
-    import radio, os, json
-    result = {}
+    import radio, beograd, radioparadise, linn, os
+
+    station_ids = {s["id"] for s in beograd.load_stations()}
+    station_ids |= {radioparadise.station_id(c["chan"]) for c in radioparadise.load_channels()}
+    station_ids |= {c["id"] for c in linn.load_channels()}
+
+    # A song is only written to its file once the next one starts, so the
+    # newest song of a station is still in the cache.
+    def newest(station_id):
+        song = (cache.get(f"{station_id}:last_track")
+                or cache.get(f"enriched:{station_id}")
+                or cache.get(f"live:{station_id}"))
+        if song:
+            return song
+        tracks = radio.get_recent_tracks(station_id)
+        return tracks[0] if tracks else None
+
+    result = {sid: song for sid in station_ids if (song := newest(sid))}
+
     recent_dir = radio.RECENT_TRACKS_DIR
     if os.path.exists(recent_dir):
         for filename in os.listdir(recent_dir):
             if filename.endswith(".json"):
                 station_id = filename[:-5]
-                tracks = radio.get_recent_tracks(station_id)
-                result[station_id] = tracks[0] if tracks else None
+                result[station_id] = newest(station_id)
     return jsonify(result)
 
 @app.route("/api/lyrics")
@@ -314,20 +392,16 @@ def rp_live(chan):
 
     # RP supplies its own cover art, so only pull Spotify for the URIs
     # that the save/play buttons need.
-    try:
-        info = spotify.get_track_info(track["title"], track["artist"])
-        if info:
-            if info.get("image"):
-                track["image"] = info["image"]
-            track["track_uri"]  = info["track_uri"]
-            track["artist_uri"] = info["artist_uri"]
-            track["album_uri"]  = info["album_uri"]
-            track["track_url"]  = info["track_url"]
-            track["artist_url"] = info["artist_url"]
-            track["album_url"]  = info["album_url"]
-
-    except Exception as e:
-        print(f"[rp] Spotify enrichment error: {e}")
+    info, track["spotify_status"] = lookup_on_spotify(track)
+    if info:
+        if info.get("image"):
+            track["image"] = info["image"]
+        track["track_uri"]  = info["track_uri"]
+        track["artist_uri"] = info["artist_uri"]
+        track["album_uri"]  = info["album_uri"]
+        track["track_url"]  = info["track_url"]
+        track["artist_url"] = info["artist_url"]
+        track["album_url"]  = info["album_url"]
 
     sid        = radioparadise.station_id(chan)
     last_track = cache.get(f"{sid}:last_track")
@@ -336,7 +410,7 @@ def rp_live(chan):
     cache.set(f"{sid}:last_track", track, ttl_seconds=None)
 
     ttl = max(int(track["ends_at"] - __import__("time").time()), 5)
-    cache.set(f"rp:enriched:{chan}", track, ttl_seconds=ttl)
+    cache_enriched(f"rp:enriched:{chan}", track, ttl)
 
     return jsonify(track)
 
@@ -375,19 +449,16 @@ def linn_live(cid):
     if not track:
         return jsonify({"error": "Nothing playing"}), 404
 
-    try:
-        info = spotify.get_track_info(track["title"], track["artist"])
-        if info:
-            if info.get("image"):
-                track["image"] = info["image"]
-            track["track_uri"]  = info["track_uri"]
-            track["artist_uri"] = info["artist_uri"]
-            track["album_uri"]  = info["album_uri"]
-            track["track_url"]  = info["track_url"]
-            track["artist_url"] = info["artist_url"]
-            track["album_url"]  = info["album_url"]
-    except Exception as e:
-        print(f"[linn] Spotify enrichment error: {e}")
+    info, track["spotify_status"] = lookup_on_spotify(track)
+    if info:
+        if info.get("image"):
+            track["image"] = info["image"]
+        track["track_uri"]  = info["track_uri"]
+        track["artist_uri"] = info["artist_uri"]
+        track["album_uri"]  = info["album_uri"]
+        track["track_url"]  = info["track_url"]
+        track["artist_url"] = info["artist_url"]
+        track["album_url"]  = info["album_url"]
 
     sid        = linn.station_id(cid)
     last_track = cache.get(f"{sid}:last_track")
@@ -395,7 +466,7 @@ def linn_live(cid):
         beograd.append_recent(sid, last_track)
     cache.set(f"{sid}:last_track", track, ttl_seconds=None)
 
-    cache.set(f"linn:enriched:{cid}", track, ttl_seconds=20)
+    cache_enriched(f"linn:enriched:{cid}", track, 20)
     return jsonify(track)
 
 

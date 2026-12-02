@@ -95,7 +95,14 @@ def _save_recent(station_id: str, tracks: list[dict]):
     with open(_recent_file(station_id), "w") as f:
         json.dump(tracks, f)
 
+def without_failed_lookup(track: dict) -> dict:
+    """A login problem or outage is over by the time a song is history."""
+    if track.get("spotify_status") in ("not_connected", "error"):
+        return {k: v for k, v in track.items() if k != "spotify_status"}
+    return track
+
 def _append_recent(station_id: str, track: dict):
+    track = without_failed_lookup(track)
     tracks = _load_recent(station_id)
     if tracks and tracks[0].get("title") == track.get("title"):
         print(f"[JSON SKIP] {station_id}: '{track.get('title')}' already newest, not adding")
@@ -265,7 +272,11 @@ def get_cached_live_track(station_id: str) -> dict | None:
         return cached
     # Cache miss — fetch directly (first load before poller has run)
     track = get_live_track(station_id)
-    cache.set(f"live:{station_id}", track, ttl_seconds=60)
+    # Keep it until the song ends, so asking again costs no Radio France call
+    ttl = 60
+    if track and track.get("ends_at"):
+        ttl = max(int(track["ends_at"] - time.time()), 10)
+    cache.set(f"live:{station_id}", track, ttl_seconds=ttl)
     return track
 
 
@@ -299,6 +310,9 @@ def _poll_loop():
             try:
                 track = get_live_track(station_id)
                 old = cache.get(f"live:{station_id}")
+                # Same song: keep the cover and links that were already added
+                if track and old and (old.get("title"), old.get("artist")) == (track["title"], track["artist"]):
+                    track = {**old, **track}
                 cache.set(f"live:{station_id}", track, ttl_seconds=None)
                 if track and old and old.get("title") != track.get("title"):
                     cache.delete(f"enriched:{station_id}")
@@ -306,6 +320,7 @@ def _poll_loop():
                     try:
                         import spotify
                         info = spotify.get_track_info(old["title"], old["artist"])
+                        old["spotify_status"] = "found" if info else "not_found"
                         if info:
                             old["image"]      = info["image"]
                             old["track_uri"]  = info["track_uri"]

@@ -1,4 +1,6 @@
 import { useRef, useState, useEffect } from "react"
+import { useVolume } from "../hooks/useVolume"
+import PlayerControls from "./PlayerControls"
 
 const STREAM_URLS = {
   FIP:                "https://icecast.radiofrance.fr/fip-midfi.mp3",
@@ -13,13 +15,18 @@ const STREAM_URLS = {
   FIP_HIP_HOP:        "https://icecast.radiofrance.fr/fiphiphop-midfi.mp3",
   FIP_CULTES:         "https://icecast.radiofrance.fr/fipcultes-midfi.mp3",
   FIP_NOUVEAUTES:     "https://icecast.radiofrance.fr/fipnouveautes-midfi.mp3",
-  FIP_SACRE_FRANCAIS: "https://icecast.radiofrance.fr/fipsacrefrancais-midfi.mp3",
+  FIP_SACREFRANCAIS:  "https://icecast.radiofrance.fr/fipsacrefrancais-midfi.mp3",
 }
 
 function AudioPlayer({ stationId }) {
   const audioRef          = useRef(null)
   const [playing, setPlaying] = useState(false)
-  const [volume, setVolume]   = useState(0.8)
+  const [volume, setVolume]   = useVolume(0.8)
+
+  // Before the effect below, so it never starts louder than the slider shows
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume
+  }, [volume, stationId])
 
   useEffect(() => {
     if (audioRef.current) {
@@ -42,37 +49,17 @@ function AudioPlayer({ stationId }) {
   }
 
   const handleVolume = (e) => {
-    const val = parseFloat(e.target.value)
-    setVolume(val)
-    if (audioRef.current) audioRef.current.volume = val
+    setVolume(parseFloat(e.target.value))
   }
 
-  const volumeIcon = volume === 0 ? "🔇" : volume < 0.4 ? "🔈" : volume < 0.7 ? "🔉" : "🔊"
-
   const streamUrl = STREAM_URLS[stationId]
-  if (!streamUrl) return null
+  if (!streamUrl) return <PlayerControls disabled />
 
   return (
-    <div style={{ width: "100%" }}>
+    <>
       <audio ref={audioRef} src={streamUrl} />
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-        <button className="play-btn" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
-          {playing ? "⏸" : "▶"}
-        </button>
-        <div className="volume-control">
-          <span className="volume-icon">{volumeIcon}</span>
-          <input
-            type="range"
-            className="volume-slider"
-            min="0"
-            max="1"
-            step="0.01"
-            value={volume}
-            onChange={handleVolume}
-          />
-        </div>
-      </div>
-    </div>
+      <PlayerControls playing={playing} onToggle={toggle} volume={volume} onVolume={handleVolume} />
+    </>
   )
 }
 

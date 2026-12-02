@@ -1,92 +1,59 @@
-import { getStations, setActiveStation } from "../api"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import NowPlaying from "../components/NowPlaying"
-import StationSwitcher from "../components/StationSwitcher"
-import UnsavedTracksPanel from "../components/UnsavedTracksPanel"
-import "../App.css"
-import { sendHeartbeat, getRecentAll } from "../api"
-import { useRef, useLayoutEffect, useState, useEffect } from "react"
+import { getStations, getLiveTrack, getRecentAll, getRecentTracks, setActiveStation, sendHeartbeat } from "../api"
+import AudioPlayer from "../components/AudioPlayer"
+import PlayerLayout from "../components/PlayerLayout"
+import { useLiveTrack, songKey, LIVE_LABELS } from "../hooks/useLiveTrack"
+import { useRecent, useLastPlayed } from "../hooks/useHistory"
+
+const LIVE_OPTIONS = { noTimingDelay: 60000, keepLast: true }
 
 function FipPage() {
-  const [stations, setStations]     = useState([])
-  const [station, setStation]       = useState(
+  const navigate = useNavigate()
+  const [stations, setStations] = useState([])
+  const [station, setStation]   = useState(
     () => localStorage.getItem("lastStation") || "FIP_CULTES"
   )
-  const [showRecent, setShowRecent] = useState(false)
-  const navigate = useNavigate()
-  const [lastPlayed, setLastPlayed] = useState({})
 
-  const leftColRef = useRef(null)
-const [rightHeight, setRightHeight] = useState(null)
-
-useLayoutEffect(() => {
-  if (!leftColRef.current) return
-  const update = () => {
-    const h = leftColRef.current.offsetHeight
-    console.log("Left column height:", h)
-    setRightHeight(h)
-  }
-  update()
-  const observer = new ResizeObserver(update)
-  observer.observe(leftColRef.current)
-  return () => observer.disconnect()
-}, [])
+  const { track, status } = useLiveTrack(station, getLiveTrack, LIVE_OPTIONS)
+  const refreshKey = `${station}|${songKey(track)}`
+  const recent     = useRecent(station, getRecentTracks, refreshKey, 30000)
+  const lastPlayed = useLastPlayed(getRecentAll, refreshKey)
 
   useEffect(() => {
-    getRecentAll().then(res => setLastPlayed(res.data)).catch(() => {})
-  }, [station])  // refresh when station changes
-
-  useEffect(() => {
-    sendHeartbeat()  // immediate
-    const interval = setInterval(sendHeartbeat, 30000)  // every 30s
+    const beat = () => sendHeartbeat().catch(() => {})
+    beat()  // immediate
+    const interval = setInterval(beat, 30000)  // every 30s
     return () => clearInterval(interval)
   }, [])
 
   useEffect(() => {
-    getStations().then(res => setStations(res.data))
+    getStations().then(res => setStations(res.data)).catch(() => {})
   }, [])
 
   useEffect(() => {
-    setActiveStation(station)
+    setActiveStation(station).catch(() => {})
   }, [station])
 
   return (
-    <div className="app">
-      <header className="app-header">
-        <button className="back-btn" onClick={() => navigate('/')}>← Back</button>
-        <span className="app-logo">FIP</span>
-      </header>
-
-      <main className="app-main">
-        <div className="two-col">
-          <div className="col-left" ref={leftColRef}>
-            <NowPlaying stationId={station} />
-          </div>
-
-          <div className="col-right" style={rightHeight ? { height: `${rightHeight}px` } : undefined}>
-            <StationSwitcher
-              stations={stations}
-              selected={station}
-              lastPlayed={lastPlayed}
-              onSelect={(s) => {
-                setStation(s)
-                localStorage.setItem("lastStation", s)
-                setShowRecent(false)
-              }}
-            />
-          </div>
-        </div>
-
-        <button
-          className="unsaved-toggle"
-          onClick={() => setShowRecent(!showRecent)}
-        >
-          {showRecent ? "▲ Hide recent" : "▼ Recently played"}
-        </button>
-
-        {showRecent && <UnsavedTracksPanel stationId={station} />}
-      </main>
-    </div>
+    <PlayerLayout
+      name="FIP"
+      onBack={() => navigate("/")}
+      label={LIVE_LABELS[status]}
+      track={track}
+      player={<AudioPlayer stationId={station} />}
+      stationId={station}
+      recent={recent}
+      channels={{
+        channels: stations,
+        selected: station,
+        lastPlayed,
+        onSelect: (id) => {
+          setStation(id)
+          localStorage.setItem("lastStation", id)
+        },
+      }}
+    />
   )
 }
 
