@@ -1,5 +1,6 @@
 import os
 import re
+import unicodedata
 import requests
 import lyricsgenius
 
@@ -52,17 +53,54 @@ def _lrclib_results(title: str, artist: str) -> list:
     return []
 
 
-def _from_lrclib_synced(results: list) -> dict | None:
-    """The first result with time-stamped lyrics, which the app can follow."""
-    for i, r in enumerate(results):
-        synced = r.get("syncedLyrics")
-        if synced:
-            print(f"[lyrics][LRCLIB] ✓ SYNCED MATCH on result[{i}]")
-            return {
-                "lyrics": r.get("plainLyrics") or _plain_from_synced(synced),
-                "synced": synced,
-            }
-    return None
+def _norm(text: str | None) -> str:
+    """'Café (Live)' -> 'cafe live': case, accents and punctuation dropped."""
+    decomposed = unicodedata.normalize("NFKD", text or "")
+    bare = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return re.sub(r"[\W_]+", " ", bare.casefold()).strip()
+
+
+def _same_song(result: dict, title: str, artist: str) -> bool:
+    """LRCLIB's search also returns covers and songs that share a few words."""
+    t, a = _norm(title), _norm(artist)
+    rt, ra = _norm(result.get("trackName")), _norm(result.get("artistName"))
+    return bool(rt and ra) and (t in rt or rt in t) and (a in ra or ra in a)
+
+
+# Lengths are rounded differently in different places
+_LENGTH_SLACK = 3
+
+
+def _pick_version(results: list, duration: float | None) -> dict:
+    """
+    The version that was played, judged by length, since the timings of an
+    album version and a radio edit differ. A station fades a song out a few
+    seconds early but never plays past its end, so the shortest version at
+    least as long as the song's slot is the one; failing that, the longest.
+    """
+    lengths = [r for r in results if r.get("duration")]
+    if not duration or not lengths:
+        return results[0]
+    long_enough = [r for r in lengths if r["duration"] >= duration - _LENGTH_SLACK]
+    if long_enough:
+        return min(long_enough, key=lambda r: r["duration"])
+    return max(lengths, key=lambda r: r["duration"])
+
+
+def _from_lrclib_synced(results: list, title: str, artist: str,
+                        duration: float | None = None) -> dict | None:
+    """Time-stamped lyrics the app can follow, from the version that fits."""
+    timed = [r for r in results if r.get("syncedLyrics")]
+    if not timed:
+        return None
+    best = _pick_version([r for r in timed if _same_song(r, title, artist)] or timed, duration)
+    print(f"[lyrics][LRCLIB] ✓ SYNCED MATCH: '{best.get('trackName')}' by "
+          f"'{best.get('artistName')}', {best.get('duration')}s (song on air: {duration}s)")
+    synced = best["syncedLyrics"]
+    return {
+        "lyrics": best.get("plainLyrics") or _plain_from_synced(synced),
+        "synced": synced,
+    }
 
 
 def _from_lrclib(title: str, artist: str, results: list | None = None) -> str | None:
@@ -130,12 +168,13 @@ def _from_genius(title: str, artist: str) -> str | None:
     return None
 
 
-def get_lyrics_full(title: str, artist: str) -> dict:
+def get_lyrics_full(title: str, artist: str, duration: float | None = None) -> dict:
     """
     {"lyrics": plain text or None, "synced": time-stamped lines or None}.
     Time-stamped lyrics let the app follow the song line by line. Only LRCLIB
     has them, so it is asked first, and a result with them wins over one
-    with plain text only.
+    with plain text only. duration, the song's length on air in seconds,
+    picks the version whose timings fit.
     """
     print(f"\n[lyrics] === get_lyrics('{title}', '{artist}') ===")
     if not title or not artist:
@@ -143,7 +182,7 @@ def get_lyrics_full(title: str, artist: str) -> dict:
         return {"lyrics": None, "synced": None}
 
     results = _lrclib_results(title, artist)
-    found = _from_lrclib_synced(results)
+    found = _from_lrclib_synced(results, title, artist, duration)
     if found:
         print(f"[lyrics] === DONE: source=LRCLIB (synced), {len(found['synced'])} chars ===\n")
         return found
