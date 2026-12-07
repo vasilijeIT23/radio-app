@@ -350,8 +350,9 @@ def lyrics_route():
     artist = request.args.get("artist")
     if not title or not artist:
         return jsonify({"error": "Missing title or artist"}), 400
-    text = lyrics.get_lyrics(title, artist)
-    return jsonify({"lyrics": text})
+    # "synced" is added for clients that can follow the song line by line;
+    # "lyrics" stays as it was.
+    return jsonify(lyrics.get_lyrics_full(title, artist))
 
 @app.route("/api/rp/discover")
 def rp_discover():
