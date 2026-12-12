@@ -43,3 +43,12 @@ export const getLinnChannels  = () => api.get("/api/linn/channels")
 export const getLinnLive      = (cid) => api.get(`/api/linn/live/${cid}`)
 export const getLinnRecent    = (cid) => api.get(`/api/linn/recent/${cid}`)
 export const getLinnRecentAll = () => api.get("/api/linn/recent-all")
+
+// Liked songs: kept by the server, and put in the Spotify playlist picked for them
+export const getLikes   = () => api.get("/api/likes")
+export const likeSong   = (song) => api.post("/api/likes", song)
+export const unlikeSong = (id) => api.post("/api/likes/remove", { id })
+export const setLikesPlaylist = (playlistId, name) => api.post("/api/likes/playlist", { playlist_id: playlistId, name })
+export const syncLikes  = () => api.post("/api/likes/sync")
+// From the top, or starting at one liked song
+export const playLikes  = (trackUri) => api.post("/api/likes/play", { track_uri: trackUri })

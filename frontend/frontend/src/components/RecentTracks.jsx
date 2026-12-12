@@ -4,6 +4,7 @@ import { useSpotifyLookup } from "../hooks/useSpotifyLookup"
 import { slideWithKeys } from "../slide"
 import ArrowButton from "./ArrowButton"
 import Cover from "./Cover"
+import LikeButton from "./LikeButton"
 import SaveButton from "./SaveButton"
 import TrackInfoButtons from "./TrackInfoButtons"
 
@@ -14,20 +15,23 @@ const NOTES = {
 }
 
 // One song. A SomaFM song gets its Spotify cover once the card is in view.
-function RecentCard({ track, stationId, onOpenChange }) {
+function RecentCard({ track, stationId, stationName, onOpenChange }) {
   const [ref, shown] = useSpotifyLookup(track)
   return (
     <div className="recent-card" ref={ref}>
       <Cover track={shown} />
       <div className="recent-card-body">
         <TrackInfoButtons track={shown} />
-        <SaveButton track={shown} stationId={stationId} onOpenChange={onOpenChange} />
+        <div className="recent-card-actions">
+          <SaveButton track={shown} stationId={stationId} onOpenChange={onOpenChange} />
+          <LikeButton track={shown} stationId={stationId} stationName={stationName} />
+        </div>
       </div>
     </div>
   )
 }
 
-function RecentTracks({ recent, stationId }) {
+function RecentTracks({ recent, stationId, stationName }) {
   const { tracks, status } = recent
   const gridRef = useRef(null)
   const big = useMediaQuery(BIG)
@@ -60,7 +64,7 @@ function RecentTracks({ recent, stationId }) {
               onKeyDown={slideWithKeys}
             >
               {tracks.map((t, i) => (
-                <RecentCard key={i} track={t} stationId={stationId} onOpenChange={setSaving} />
+                <RecentCard key={i} track={t} stationId={stationId} stationName={stationName} onOpenChange={setSaving} />
               ))}
             </div>
           )}

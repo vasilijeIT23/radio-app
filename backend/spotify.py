@@ -176,6 +176,7 @@ def get_track_info(title: str, artist: str) -> dict | None:
                 "track_url":   result["external_urls"]["spotify"],
                 "artist_url":  result["artists"][0]["external_urls"]["spotify"] if result["artists"] else None,
                 "album_url":   result["album"]["external_urls"]["spotify"],
+                "album_name":  result["album"].get("name"),
                 "track_uri":   result["uri"],
                 "artist_uri":  result["artists"][0]["uri"] if result["artists"] else None,
                 "album_uri":   result["album"]["uri"],

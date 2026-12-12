@@ -10,6 +10,7 @@ import './App.css'
 import RpPage from './pages/RpPage'
 import LinnPage from './pages/LinnPage'
 import SomaPage from './pages/SomaPage'
+import LikedPage from './pages/LikedPage'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')).render(
         <Route path="/linn" element={<LinnPage />} />
         <Route path="/rp" element={<RpPage />} />
         <Route path="/somafm" element={<SomaPage />} />
+        <Route path="/liked" element={<LikedPage />} />
         <Route path="/station/:stationId" element={<StationPage />} />      
       </Routes>
     </BrowserRouter>

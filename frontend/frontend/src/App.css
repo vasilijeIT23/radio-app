@@ -284,6 +284,52 @@
 
 .actions { grid-area: actions; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
 
+/* The heart: likes the song. Filled and purple once liked */
+.like-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--dim);
+}
+
+.like-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.like-btn:not(:disabled):hover { border-color: var(--dim); color: var(--text); }
+.like-btn.liked { color: var(--accent); }
+.like-btn.liked svg { fill: currentColor; }
+.like-btn:disabled { opacity: .5; }
+
+/* In the player, at the end of the play and volume row */
+.player .like-btn { width: auto; height: 100%; aspect-ratio: 1; border: 0; }
+.player .like-btn svg { width: 24px; height: 24px; }
+
+.like-note {
+  position: fixed;
+  z-index: 120;
+  top: calc(60px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(92vw, 520px);
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+  animation: like-note-in .18s ease-out;
+}
+
+@keyframes like-note-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+
 .save-btn {
   height: 40px;
   min-width: 0;
@@ -512,7 +558,9 @@
 .recent-card .track-buttons { flex: 1; min-height: 0; gap: 5px; grid-auto-rows: minmax(0, 1fr); }
 .recent-card .track-btn { height: 3.1em; padding: 0 8px; }
 .recent-card .marquee { font-size: .88em; }
-.recent-card .save-btn { flex: none; height: 36px; }
+.recent-card-actions { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
+.recent-card .save-btn { height: 36px; }
+.recent-card .like-btn { width: 36px; height: 36px; }
 
 /* ── The player card ───────────────────────────────────────────────────── */
 .station { grid-template-areas: "top" "now" "channels" "recent"; }
@@ -689,7 +737,10 @@
 
   .recent-card .track-btn-label { flex: 0 0 42px; font-size: 9px; letter-spacing: .02em; }
   .recent-card .marquee { font-size: 13px; line-height: 1.2; }
+  .recent-card-actions { gap: 4px; }
   .recent-card .save-btn { height: 28px; border-radius: 6px; }
+  .recent-card .like-btn { width: 28px; height: 28px; border-radius: 6px; }
+  .recent-card .like-btn svg { width: 15px; height: 15px; }
 }
 
 @container screen (min-width: 1024px) and (max-width: 1239.98px) and (min-height: 561px) {
@@ -775,6 +826,173 @@
 @container screen (min-width: 600px)  { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container screen (min-width: 1000px) { .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container screen (min-width: 1500px) { .home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ── Liked songs ───────────────────────────────────────────────────────── */
+.liked-tile {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #4c1d95, #9333ea 50%, #e9d5ff);
+}
+
+.liked-tile svg { width: 42%; height: 42%; fill: #fff; }
+.radio-card .liked-tile { height: 100%; }
+
+.liked { grid-template-areas: "top" "hero" "bar" "table"; max-width: 1700px; }
+.top-space { flex: 1; }
+
+.liked-hero {
+  grid-area: hero;
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(16px, 2.4cqw, 28px);
+  padding: clamp(16px, 2.4cqw, 28px);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(147, 51, 234, .5), rgba(147, 51, 234, .06));
+}
+
+.liked-hero .liked-tile {
+  flex: none;
+  width: clamp(112px, 20cqw, 232px);
+  aspect-ratio: 1;
+  border-radius: 6px;
+  box-shadow: 0 8px 36px rgba(0, 0, 0, .5);
+}
+
+.liked-hero-text { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.liked-kind { font-size: .82em; font-weight: 500; }
+.liked-title { font-size: clamp(2.1em, 7cqw, 5.6em); font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.liked-sub { color: var(--dim); font-size: .9em; }
+.liked-sub b { color: var(--text); font-weight: 700; }
+
+.liked-bar { grid-area: bar; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 6px 8px; }
+
+.liked-play {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  transition: transform .1s;
+}
+
+.liked-play:not(:disabled):hover { transform: scale(1.05); }
+.liked-play:disabled { opacity: .4; }
+.liked-play svg { width: 26px; height: 26px; fill: currentColor; }
+
+.liked-pick {
+  min-width: 0;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: .76em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.liked-pick:hover { border-color: var(--dim); }
+.liked-waiting { color: var(--dim); font-size: .85em; }
+.liked-waiting button { background: none; border: 0; color: var(--accent); text-decoration: underline; }
+
+.liked-table { grid-area: table; display: flex; flex-direction: column; min-width: 0; }
+
+.liked-head, .liked-row {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  grid-template-columns: 2em minmax(0, 4fr) minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1.5fr) 32px 3.2em;
+}
+
+.liked-head {
+  height: 36px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--dim);
+  font-size: .8em;
+}
+
+.liked-head .liked-time svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+.liked-row { height: 58px; border-radius: 6px; color: var(--dim); font-size: .9em; }
+.liked-row:hover, .liked-row:focus-within { background: var(--raise); }
+
+.liked-n { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.liked-row .liked-n > * { grid-area: 1 / 1; }
+.liked-row-play { visibility: hidden; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); }
+.liked-row-play svg { width: 16px; height: 16px; fill: currentColor; }
+.liked-row:hover .liked-row-play:not(:disabled), .liked-row:focus-within .liked-row-play:not(:disabled) { visibility: visible; }
+.liked-row:hover .liked-n-text:has(+ :not(:disabled)), .liked-row:focus-within .liked-n-text:has(+ :not(:disabled)) { visibility: hidden; }
+
+.liked-song { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+.liked-cover {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: var(--raise);
+  color: var(--dim);
+}
+
+.liked-cover img { width: 100%; height: 100%; object-fit: cover; }
+.liked-song-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.liked-song-sub { min-width: 0; display: flex; gap: 5px; white-space: nowrap; }
+.liked-song-where { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.liked-link {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.liked-link:hover { color: var(--text); text-decoration: underline; }
+.liked-song-title { color: var(--text); font-size: 1.06em; }
+.liked-album, .liked-where, .liked-when { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.liked-album { display: flex; }
+.liked-time { display: flex; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.liked-heart { display: flex; justify-content: center; }
+.liked-heart .like-btn { width: 32px; height: 32px; border: 0; }
+.liked-heart .like-btn svg { width: 18px; height: 18px; }
+.liked-empty { padding: 24px 12px; color: var(--dim); }
+
+/* Not wide enough for the album */
+@container screen (max-width: 999.98px) {
+  .liked-head, .liked-row { grid-template-columns: 2em minmax(0, 4fr) minmax(0, 2fr) minmax(0, 1.5fr) 32px 3.2em; }
+  .liked-head .liked-album, .liked-row .liked-album { display: none; }
+}
+
+/* Phone: the cover, title and artist, where it was heard; the heart */
+@container screen (max-width: 639.98px) {
+  .liked-hero { flex-direction: column; align-items: flex-start; }
+  .liked-head { display: none; }
+  .liked-row { grid-template-columns: minmax(0, 1fr) 40px; gap: 8px; padding: 0 4px; height: 62px; }
+  .liked-row .liked-n, .liked-row .liked-where, .liked-row .liked-when, .liked-row .liked-time { display: none; }
+  .liked-cover { width: 48px; height: 48px; }
+  .liked-song-where { display: block; }
+  .liked-heart .like-btn { width: 40px; height: 40px; }
+}
 
 /* ── Spotify connection ────────────────────────────────────────────────── */
 .spotify-status {

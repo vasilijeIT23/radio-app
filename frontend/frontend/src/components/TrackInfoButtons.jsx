@@ -1,9 +1,5 @@
+import { openSpotify } from "../spotifyLinks"
 import Marquee from "./Marquee"
-
-const openSpotify = (uri) => {
-  const tab = window.open(uri, "_blank")
-  setTimeout(() => tab?.close(), 3000)
-}
 
 const PARTS = [
   { name: "artist", uri: "artist_uri" },

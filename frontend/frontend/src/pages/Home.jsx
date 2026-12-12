@@ -2,7 +2,9 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { getCustomStations, getRecentAll } from "../api"
 import Cover from "../components/Cover"
+import LikedTile from "../components/LikedTile"
 import SpotifyConnect from "../components/SpotifyConnect"
+import { useLikes } from "../hooks/useLikes"
 import { FIP, FRANCE_MUSIQUE } from "../radioFrance"
 
 const GROUPS = [
@@ -38,6 +40,24 @@ function HomeCard({ name, lastSong, onClick }) {
   )
 }
 
+// First on the page, like Liked Songs in Spotify
+function LikedCard({ onClick }) {
+  const { status, songs } = useLikes()
+  const last = songs[0]
+  const text = status !== "ready" ? ""
+    : last ? `${songs.length} song${songs.length === 1 ? "" : "s"} · last: ${[last.artist, last.title].filter(Boolean).join(" — ")}`
+    : "Press the heart on a song to keep it here"
+  return (
+    <button className="radio-card" onClick={onClick}>
+      <LikedTile />
+      <div className="radio-card-body">
+        <h2 className="radio-card-title">Liked songs</h2>
+        <p className="radio-card-sub">{text}</p>
+      </div>
+    </button>
+  )
+}
+
 function Home() {
   const navigate = useNavigate()
   const [stations, setStations] = useState([])
@@ -58,6 +78,8 @@ function Home() {
           </header>
 
           <div className="home-grid">
+            <LikedCard onClick={() => navigate("/liked")} />
+
             {GROUPS.map(g => (
               <HomeCard
                 key={g.path}

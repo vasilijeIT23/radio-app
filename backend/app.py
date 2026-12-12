@@ -230,6 +230,11 @@ def play_on_spotify():
     if not info:
         return jsonify({"error": "Track not found on Spotify", "code": "not_found"}), 404
 
+    return start_playback(sp, uris=[info["spotify_uri"]])
+
+
+def start_playback(sp, **what):
+    """Play on the active Spotify device, or the first one there is."""
     devices = sp.devices()["devices"]
     if not devices:
         return jsonify({"error": "No active Spotify device found. Open Spotify on any device first.",
@@ -237,7 +242,7 @@ def play_on_spotify():
 
     device_id = next((d["id"] for d in devices if d["is_active"]), devices[0]["id"])
     try:
-        sp.start_playback(device_id=device_id, uris=[info["spotify_uri"]])
+        sp.start_playback(device_id=device_id, **what)
     except SpotifyException as e:
         # 404 here means the device went offline since we listed it.
         if e.http_status == 404:
@@ -249,6 +254,59 @@ def play_on_spotify():
         raise
 
     return jsonify({"ok": True})
+
+
+# ── Liked songs ─────────────────────────────────────────────────────────
+
+@app.route("/api/likes")
+def get_likes():
+    import likes
+    return jsonify(likes.get_likes())
+
+
+@app.route("/api/likes", methods=["POST"])
+def like_song():
+    """Like a song; it also goes in the Spotify playlist for liked songs."""
+    import likes
+    body = request.json or {}
+    if not (body.get("title") or "").strip():
+        return jsonify({"error": "title is required"}), 400
+    song, result = likes.like(body)
+    return jsonify({"song": song, "spotify": result, "waiting": likes.get_likes()["waiting"]})
+
+
+@app.route("/api/likes/remove", methods=["POST"])
+def unlike_song():
+    import likes
+    body = request.json or {}
+    sid = body.get("id") or likes.song_id(body.get("title"), body.get("artist"))
+    return jsonify({"id": sid, "spotify": likes.unlike(sid), "waiting": likes.get_likes()["waiting"]})
+
+
+@app.route("/api/likes/playlist", methods=["POST"])
+def set_likes_playlist():
+    """Pick the Spotify playlist liked songs go in."""
+    import likes
+    body = request.json or {}
+    if not body.get("playlist_id"):
+        return jsonify({"error": "playlist_id is required"}), 400
+    return jsonify(likes.set_playlist(body["playlist_id"], body.get("name") or ""))
+
+
+@app.route("/api/likes/sync", methods=["POST"])
+def sync_likes():
+    import likes
+    return jsonify(likes.sync())
+
+
+@app.route("/api/likes/play", methods=["POST"])
+def play_likes():
+    """Play the liked songs on Spotify, from the top or from one of them."""
+    import likes
+    what = likes.play_uris((request.json or {}).get("track_uri"))
+    if not what:
+        return jsonify({"error": "No liked song is on Spotify", "code": "not_found"}), 404
+    return start_playback(spotify.get_client(), **what)
 
 
 # ── Custom (recognition-based) stations ─────────────────────────────────
