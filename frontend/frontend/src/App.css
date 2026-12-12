@@ -788,211 +788,220 @@
   .controls .save-btn, .controls .lyrics-btn { height: 32px; }
 }
 
-/* ── Home ──────────────────────────────────────────────────────────────── */
+/* ── Home: the radios or the liked songs, and the bar to pick ──────────── */
+.home-screen { display: flex; flex-direction: column; }
+.home-screen > .scroll { flex: 1; min-height: 0; height: auto; }
+
+.home-dock {
+  flex: none;
+  height: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px));
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  justify-content: center;
+  background: var(--dock-bg);
+  border-top: 1px solid var(--dock-line);
+}
+
+.home-tab {
+  position: relative;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.home-tab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.home-tab:hover { color: var(--text); }
+.home-tab.on { color: var(--accent); }
+.home-tab.on.fill svg { fill: currentColor; }
+
+/* The open tab: a short bar on the top edge */
+.home-tab.on::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 36px;
+  height: 3px;
+  margin-left: -18px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+}
+
+/* Phone on its side: a lower bar, the icon beside the name */
+@container screen (max-height: 520px) {
+  .home-dock { height: calc(48px + env(safe-area-inset-bottom, 0px)); }
+  .home-tab { flex-direction: row; gap: 8px; }
+}
+
 .home { grid-template-areas: "top" "grid"; max-width: 1700px; }
-.home-grid { grid-area: grid; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.home-grid { grid-area: grid; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 
 .radio-card {
   min-width: 0;
-  height: 112px;
-  overflow: hidden;
+  height: 72px;
+  padding: 0 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   text-align: left;
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  display: flex;
+  align-items: center;
 }
 
 .radio-card:hover { border-color: var(--accent); }
-.radio-card .cover { height: 100%; }
-.radio-card-body { min-width: 0; padding: 0 16px; align-self: center; display: flex; flex-direction: column; gap: 8px; }
-.radio-card-title { font-size: 1.35em; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-/* Always two lines tall, so cards line up whatever the song is */
-.radio-card-sub {
-  height: 2.9em;
-  font-size: .86em;
-  line-height: 1.45;
-  color: var(--dim);
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
+.radio-card-title { min-width: 0; font-size: 1.35em; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 @container screen (min-width: 600px)  { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container screen (min-width: 1000px) { .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container screen (min-width: 1500px) { .home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-/* ── Liked songs ───────────────────────────────────────────────────────── */
-.liked-tile {
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #4c1d95, #9333ea 50%, #e9d5ff);
-}
+/* ── Liked songs: a log, day by day ────────────────────────────────────── */
+/* Not .liked: that is a liked heart */
+.liked-tab { grid-template-areas: "top" "actions" "log"; max-width: 1700px; }
 
-.liked-tile svg { width: 42%; height: 42%; fill: #fff; }
-.radio-card .liked-tile { height: 100%; }
-
-.liked { grid-template-areas: "top" "hero" "bar" "table"; max-width: 1700px; }
-.top-space { flex: 1; }
-
-.liked-hero {
-  grid-area: hero;
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(16px, 2.4cqw, 28px);
-  padding: clamp(16px, 2.4cqw, 28px);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(147, 51, 234, .5), rgba(147, 51, 234, .06));
-}
-
-.liked-hero .liked-tile {
+.liked-count {
   flex: none;
-  width: clamp(112px, 20cqw, 232px);
-  aspect-ratio: 1;
-  border-radius: 6px;
-  box-shadow: 0 8px 36px rgba(0, 0, 0, .5);
+  font-family: var(--font-mono);
+  font-size: .72em;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--dim);
 }
 
-.liked-hero-text { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.liked-kind { font-size: .82em; font-weight: 500; }
-.liked-title { font-size: clamp(2.1em, 7cqw, 5.6em); font-weight: 700; line-height: 1; letter-spacing: -.03em; }
-.liked-sub { color: var(--dim); font-size: .9em; }
-.liked-sub b { color: var(--text); font-weight: 700; }
+.liked-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 
-.liked-bar { grid-area: bar; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding: 6px 8px; }
-
-.liked-play {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  transition: transform .1s;
-}
-
-.liked-play:not(:disabled):hover { transform: scale(1.05); }
-.liked-play:disabled { opacity: .4; }
-.liked-play svg { width: 26px; height: 26px; fill: currentColor; }
-
-.liked-pick {
+.liked-play, .liked-pick {
+  flex: 1 1 0;
   min-width: 0;
-  max-width: 100%;
-  height: 34px;
+  height: 40px;
   padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: none;
-  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius);
   font-family: var(--font-mono);
   font-size: .76em;
+  letter-spacing: .08em;
+  text-transform: uppercase;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
+.liked-play { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.liked-play svg { flex: none; width: 14px; height: 14px; fill: currentColor; }
+.liked-play:disabled { background: var(--raise); color: var(--dim); }
+.liked-pick { display: block; border: 1px solid var(--line); background: none; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .liked-pick:hover { border-color: var(--dim); }
-.liked-waiting { color: var(--dim); font-size: .85em; }
+.liked-waiting { flex-basis: 100%; color: var(--dim); font-size: .85em; }
 .liked-waiting button { background: none; border: 0; color: var(--accent); text-decoration: underline; }
 
-.liked-table { grid-area: table; display: flex; flex-direction: column; min-width: 0; }
-
-.liked-head, .liked-row {
-  display: grid;
-  align-items: center;
-  gap: 16px;
-  padding: 0 12px;
-  grid-template-columns: 2em minmax(0, 4fr) minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1.5fr) 32px 3.2em;
+/* Wider: the buttons as wide as their words */
+@container screen (min-width: 640px) {
+  .liked-play, .liked-pick { flex: none; padding: 0 20px; }
+  .liked-pick { max-width: 420px; }
 }
 
-.liked-head {
-  height: 36px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-  color: var(--dim);
-  font-size: .8em;
-}
+.log { grid-area: log; display: flex; flex-direction: column; gap: 16px; }
+.log-day { display: flex; flex-direction: column; gap: 6px; }
+.log-day-name { font-family: var(--font-mono); font-size: .76em; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.log-day-name.today { color: var(--accent); }
 
-.liked-head .liked-time svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* On a phone, a card per day. Every song has a line on its top and left edge;
+   the card hides the ones on its own edges, so lines only fall between songs. */
+.log-card { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.log-rows { list-style: none; margin: -1px 0 0 -1px; display: grid; grid-template-columns: minmax(0, 1fr); }
 
-.liked-row { height: 58px; border-radius: 6px; color: var(--dim); font-size: .9em; }
-.liked-row:hover, .liked-row:focus-within { background: var(--raise); }
-
-.liked-n { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
-.liked-row .liked-n > * { grid-area: 1 / 1; }
-.liked-row-play { visibility: hidden; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); }
-.liked-row-play svg { width: 16px; height: 16px; fill: currentColor; }
-.liked-row:hover .liked-row-play:not(:disabled), .liked-row:focus-within .liked-row-play:not(:disabled) { visibility: visible; }
-.liked-row:hover .liked-n-text:has(+ :not(:disabled)), .liked-row:focus-within .liked-n-text:has(+ :not(:disabled)) { visibility: hidden; }
-
-.liked-song { display: flex; align-items: center; gap: 12px; min-width: 0; }
-
-.liked-cover {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 4px;
-  background: var(--raise);
-  color: var(--dim);
-}
-
-.liked-cover img { width: 100%; height: 100%; object-fit: cover; }
-.liked-song-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.liked-song-sub { min-width: 0; display: flex; gap: 5px; white-space: nowrap; }
-.liked-song-where { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-
-.liked-link {
+.log-row {
   min-width: 0;
-  max-width: 100%;
-  padding: 0;
+  height: 62px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.log-song {
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 12px;
+  display: grid;
+  grid-template-columns: 3.3em 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   border: 0;
   background: none;
   color: inherit;
   text-align: left;
+}
+
+button.log-song:hover { background: var(--raise); }
+.log-time { font-family: var(--font-mono); font-size: .78em; color: var(--dim); font-variant-numeric: tabular-nums; }
+
+.log-cover {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--raise);
+  color: var(--dim);
+}
+
+.log-cover img { width: 100%; height: 100%; object-fit: cover; }
+.log-play { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .55); opacity: 0; }
+.log-play svg { width: 18px; height: 18px; fill: #fff; }
+button.log-song:hover .log-play, button.log-song:focus-visible .log-play { opacity: 1; }
+
+.log-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.log-title { color: var(--title); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-sub { min-width: 0; display: flex; align-items: center; gap: 6px; }
+/* Whole, unless it is longer than the line less a little for where it was heard */
+.log-artist { flex: none; max-width: calc(100% - 5em); color: var(--artist); font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-artist:only-child { max-width: 100%; }
+
+/* Where it was heard: in what room the artist leaves */
+.log-where {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: .62em;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-button.liked-link:hover { color: var(--text); text-decoration: underline; }
-.liked-song-title { color: var(--text); font-size: 1.06em; }
-.liked-album, .liked-where, .liked-when { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.liked-album { display: flex; }
-.liked-time { display: flex; justify-content: flex-end; font-variant-numeric: tabular-nums; }
-.liked-heart { display: flex; justify-content: center; }
-.liked-heart .like-btn { width: 32px; height: 32px; border: 0; }
-.liked-heart .like-btn svg { width: 18px; height: 18px; }
-.liked-empty { padding: 24px 12px; color: var(--dim); }
+.log-row .like-btn { width: 46px; height: 100%; border: 0; border-radius: 0; }
+.log-row .like-btn svg { width: 18px; height: 18px; }
+.liked-empty { padding: 24px 4px; color: var(--dim); }
 
-/* Not wide enough for the album */
-@container screen (max-width: 999.98px) {
-  .liked-head, .liked-row { grid-template-columns: 2em minmax(0, 4fr) minmax(0, 2fr) minmax(0, 1.5fr) 32px 3.2em; }
-  .liked-head .liked-album, .liked-row .liked-album { display: none; }
+/* Wider: the songs of a day side by side, each on its own card */
+@container screen (min-width: 720px) {
+  .log-card { overflow: visible; border: 0; border-radius: 0; background: none; }
+  .log-rows { margin: 0; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .log-row { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 }
-
-/* Phone: the cover, title and artist, where it was heard; the heart */
-@container screen (max-width: 639.98px) {
-  .liked-hero { flex-direction: column; align-items: flex-start; }
-  .liked-head { display: none; }
-  .liked-row { grid-template-columns: minmax(0, 1fr) 40px; gap: 8px; padding: 0 4px; height: 62px; }
-  .liked-row .liked-n, .liked-row .liked-where, .liked-row .liked-when, .liked-row .liked-time { display: none; }
-  .liked-cover { width: 48px; height: 48px; }
-  .liked-song-where { display: block; }
-  .liked-heart .like-btn { width: 40px; height: 40px; }
-}
+@container screen (min-width: 1100px) { .log-rows { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container screen (min-width: 1500px) { .log-rows { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ── Spotify connection ────────────────────────────────────────────────── */
 .spotify-status {

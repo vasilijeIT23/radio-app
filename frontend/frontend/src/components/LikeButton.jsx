@@ -7,7 +7,7 @@ import { HEART } from "../icons"
 const LIKED = {
   added:         (pl) => `Liked · added to ${pl}`,
   in_playlist:   (pl) => `Liked · already in ${pl}`,
-  no_playlist:   ()   => "Liked · pick a Spotify playlist for liked songs on the Liked songs page",
+  no_playlist:   ()   => "Liked · pick a Spotify playlist for liked songs in the Liked tab",
   not_found:     ()   => "Liked · this song isn't on Spotify",
   not_connected: ()   => "Liked · Spotify isn't connected, it goes in the playlist later",
   error:         ()   => "Liked · Spotify didn't answer, it goes in the playlist later",
