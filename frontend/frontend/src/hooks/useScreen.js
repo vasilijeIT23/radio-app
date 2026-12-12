@@ -3,6 +3,8 @@ import { useState, useCallback, useSyncExternalStore } from "react"
 // These match the @container sizes in App.css
 export const WIDE = "(min-width: 640px), (max-height: 519.98px)"   // lyrics have their own box
 export const BIG  = "(min-width: 1024px) and (min-height: 561px)"  // history has its own box
+// A phone, upright or sideways: the home page has a bar at the bottom
+export const PHONE = "(max-width: 639.98px), (max-height: 519.98px)"
 
 export function useMediaQuery(query) {
   const subscribe = useCallback((onChange) => {

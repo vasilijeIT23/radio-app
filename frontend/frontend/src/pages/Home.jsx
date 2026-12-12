@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom"
 import { getCustomStations } from "../api"
 import HomeDock from "../components/HomeDock"
 import SpotifyConnect from "../components/SpotifyConnect"
+import { PHONE, useMediaQuery } from "../hooks/useScreen"
 import { FIP, FRANCE_MUSIQUE } from "../radioFrance"
+import LikedPage from "./LikedPage"
 import LikedTab from "./LikedTab"
 
 const GROUPS = [
@@ -22,7 +24,8 @@ function RadioCard({ name, onClick }) {
   )
 }
 
-function RadiosTab() {
+// withLiked: Liked songs as the first card, where there is no Liked tab
+function RadiosTab({ withLiked }) {
   const navigate = useNavigate()
   const [stations, setStations] = useState([])
 
@@ -38,6 +41,7 @@ function RadiosTab() {
       </header>
 
       <div className="home-grid">
+        {withLiked && <RadioCard name="Liked songs" onClick={() => navigate("/liked")} />}
         {GROUPS.map(g => <RadioCard key={g.path} name={g.name} onClick={() => navigate(g.path)} />)}
         {stations.map(s => <RadioCard key={s.id} name={s.name} onClick={() => navigate(`/station/${s.id}`)} />)}
       </div>
@@ -45,15 +49,19 @@ function RadiosTab() {
   )
 }
 
-// The home page: the radios or the liked songs, picked in the bar at the bottom
+// The home page. On a phone: the radios or the liked songs, picked in a bar
+// docked at the bottom. On a bigger screen: the radios with Liked songs as one
+// more card, which opens the liked songs page.
 function Home({ tab = "radios" }) {
+  const phone = useMediaQuery(PHONE)
+  if (tab === "liked" && !phone) return <LikedPage />
   return (
     <div className="screen home-screen">
       {/* A new scroll box per tab, so each opens at the top */}
       <div className="scroll" key={tab}>
-        {tab === "liked" ? <LikedTab /> : <RadiosTab />}
+        {tab === "liked" ? <LikedTab /> : <RadiosTab withLiked={!phone} />}
       </div>
-      <HomeDock tab={tab} />
+      {phone && <HomeDock tab={tab} />}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react"
-import { getLikes, likeSong, unlikeSong } from "../api"
+import { getLikes, likeSong, playLikes, syncLikes, unlikeSong } from "../api"
+import { errorCode } from "../spotifyMessages"
 
 // The liked songs, shared by every heart and the Liked songs page.
 // status: idle | loading | ready | error
@@ -42,6 +43,40 @@ export const setLikes = update
 // A short note at the top of the screen (see LikeNotice)
 let noteCount = 0
 export const say = (text) => update({ notice: { text, n: ++noteCount } })
+
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`
+
+const PLAY_ERRORS = {
+  not_found:      "None of these songs is on Spotify",
+  no_device:      "Open Spotify on a device first",
+  not_connected:  "Spotify isn't connected",
+  refused:        "Playing on Spotify needs Premium",
+  device_refused: "That Spotify device refused to play",
+}
+
+// Play the liked songs on Spotify, from the top or from one song, and say how it went
+export async function playLiked(song) {
+  try {
+    await playLikes(song?.track_uri)
+    say(song ? `Playing ${song.title} on Spotify` : "Playing liked songs on Spotify")
+  } catch (err) {
+    say(PLAY_ERRORS[errorCode(err)] || "Spotify didn't answer")
+  }
+}
+
+// Put the liked songs that aren't in the playlist yet in it, and say how it went
+export async function addWaitingLikes() {
+  try {
+    const { data } = await syncLikes()
+    update({ waiting: data.waiting })
+    loadLikes()
+    say(data.waiting
+      ? `${plural(data.added, "song")} added · Spotify didn't take the rest, try again later`
+      : `${plural(data.added, "song")} added to ${state.playlist?.name || "the playlist"}`)
+  } catch {
+    say("Couldn't reach the server, try again")
+  }
+}
 
 // Like or unlike, showing the change at once. Returns what happened in
 // Spotify (see the server's likes.like); throws if the server couldn't be reached.

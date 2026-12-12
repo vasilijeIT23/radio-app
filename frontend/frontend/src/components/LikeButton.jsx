@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { likeId, say, toggleLike, useLikes } from "../hooks/useLikes"
+import { PHONE, useMediaQuery } from "../hooks/useScreen"
 import { HEART } from "../icons"
 
 // What happened in Spotify, said in a short note after the heart is pressed
 const LIKED = {
   added:         (pl) => `Liked · added to ${pl}`,
   in_playlist:   (pl) => `Liked · already in ${pl}`,
-  no_playlist:   ()   => "Liked · pick a Spotify playlist for liked songs in the Liked tab",
+  no_playlist:   (pl, where) => `Liked · pick a Spotify playlist for liked songs ${where}`,
   not_found:     ()   => "Liked · this song isn't on Spotify",
   not_connected: ()   => "Liked · Spotify isn't connected, it goes in the playlist later",
   error:         ()   => "Liked · Spotify didn't answer, it goes in the playlist later",
@@ -25,13 +26,15 @@ function LikeButton({ track, stationId, stationName, className = "" }) {
   const id = likeId(track)
   const liked = Boolean(track?.title) && songs.some(s => s.id === id)
   const name = playlist?.name || "the playlist"
+  // Where the playlist is picked
+  const pickIn = useMediaQuery(PHONE) ? "in the Liked tab" : "on the Liked songs page"
 
   const press = async () => {
     if (busy) return
     setBusy(true)
     try {
       const { liked: now, spotify } = await toggleLike(track, { stationId, stationName })
-      if (now) say((LIKED[spotify] || LIKED.error)(name))
+      if (now) say((LIKED[spotify] || LIKED.error)(name, pickIn))
       else say(UNLIKED[spotify]?.(name) || "Removed from liked songs")
     } catch {
       say("Couldn't reach the server, try again")
