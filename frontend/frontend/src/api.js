@@ -4,7 +4,8 @@ const api = axios.create({
   baseURL: "",  // Flask backend
 })
 
-export const getStations    = () => api.get("/api/stations")
+// brand: a Radio France brand, e.g. "FIP" or "FRANCEMUSIQUE"
+export const getStations    = (brand) => api.get("/api/stations", { params: { brand } })
 export const getLiveTrack   = (stationId) => api.get(`/api/live/${stationId}`)
 export const getPlaylists   = () => api.get("/api/spotify/playlists")
 export const saveTrack      = (title, artist, playlistId) => api.post("/api/spotify/save", { title, artist, playlist_id: playlistId })
@@ -29,6 +30,11 @@ export const getRpChannels  = () => api.get("/api/rp/channels")
 export const getRpLive      = (chan) => api.get(`/api/rp/live/${chan}`)
 export const getRpRecent    = (chan) => api.get(`/api/rp/recent/${chan}`)
 export const getRpRecentAll = () => api.get("/api/rp/recent-all")
+
+export const getSomaChannels  = () => api.get("/api/soma/channels")
+export const getSomaLive      = (cid) => api.get(`/api/soma/live/${cid}`)
+export const getSomaRecent    = (cid) => api.get(`/api/soma/recent/${cid}`)
+export const getSomaRecentAll = () => api.get("/api/soma/recent-all")
 
 export const getLinnChannels  = () => api.get("/api/linn/channels")
 export const getLinnLive      = (cid) => api.get(`/api/linn/live/${cid}`)

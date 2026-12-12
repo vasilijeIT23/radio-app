@@ -10,6 +10,7 @@ import json
 _active_station = {"id": "FIP_CULTES"}
 _last_heartbeat = {"time": 0}
 IDLE_TIMEOUT = 90  # seconds without heartbeat before going dormant
+NOTHING_PLAYING_TTL = 60  # seconds before asking Radio France again when no song is on
 DATA_DIR = os.getenv("DATA_DIR", ".")
 RECENT_TRACKS_DIR = os.path.join(DATA_DIR, "recent_tracks")
 os.makedirs(RECENT_TRACKS_DIR, exist_ok=True)
@@ -182,7 +183,8 @@ def rf_query(query: str, variables: dict = None) -> dict:
 
     return data
 
-def get_stations() -> list[dict]:
+def get_stations(brand_id: str = "FIP") -> list[dict]:
+    """One Radio France brand (FIP, FRANCEMUSIQUE...): the main station, then its webradios."""
     query = """
     {
       brands {
@@ -200,10 +202,8 @@ def get_stations() -> list[dict]:
 
     stations = []
     for brand in brands:
-        if brand["id"] == "FIP":
-            # Main FIP station
-            stations.append({"id": "FIP", "title": "FIP"})
-            # All FIP webradios
+        if brand["id"] == brand_id:
+            stations.append({"id": brand["id"], "title": brand["title"]})
             for wr in brand.get("webRadios") or []:
                 stations.append({"id": wr["id"], "title": wr["title"]})
     return stations
@@ -270,11 +270,18 @@ def get_cached_live_track(station_id: str) -> dict | None:
     cached = cache.get(f"live:{station_id}")
     if cached:
         return cached
+    # Nothing was playing a moment ago (talk, a whole concert): during those
+    # the apps keep asking, and each answer would cost a Radio France call
+    if cache.get(f"live-none:{station_id}"):
+        return None
     # Cache miss — fetch directly (first load before poller has run)
     track = get_live_track(station_id)
+    if not track:
+        cache.set(f"live-none:{station_id}", True, ttl_seconds=NOTHING_PLAYING_TTL)
+        return None
     # Keep it until the song ends, so asking again costs no Radio France call
     ttl = 60
-    if track and track.get("ends_at"):
+    if track.get("ends_at"):
         ttl = max(int(track["ends_at"] - time.time()), 10)
     cache.set(f"live:{station_id}", track, ttl_seconds=ttl)
     return track

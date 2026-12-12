@@ -1,22 +1,7 @@
 import { useRef, useState, useEffect } from "react"
 import { useVolume } from "../hooks/useVolume"
 import PlayerControls from "./PlayerControls"
-
-const STREAM_URLS = {
-  FIP:                "https://icecast.radiofrance.fr/fip-midfi.mp3",
-  FIP_ROCK:           "https://icecast.radiofrance.fr/fiprock-midfi.mp3",
-  FIP_JAZZ:           "https://icecast.radiofrance.fr/fipjazz-midfi.mp3",
-  FIP_GROOVE:         "https://icecast.radiofrance.fr/fipgroove-midfi.mp3",
-  FIP_WORLD:          "https://icecast.radiofrance.fr/fipworld-midfi.mp3",
-  FIP_REGGAE:         "https://icecast.radiofrance.fr/fipreggae-midfi.mp3",
-  FIP_ELECTRO:        "https://icecast.radiofrance.fr/fipelectro-midfi.mp3",
-  FIP_METAL:          "https://icecast.radiofrance.fr/fipmetal-midfi.mp3",
-  FIP_POP:            "https://icecast.radiofrance.fr/fippop-midfi.mp3",
-  FIP_HIP_HOP:        "https://icecast.radiofrance.fr/fiphiphop-midfi.mp3",
-  FIP_CULTES:         "https://icecast.radiofrance.fr/fipcultes-midfi.mp3",
-  FIP_NOUVEAUTES:     "https://icecast.radiofrance.fr/fipnouveautes-midfi.mp3",
-  FIP_SACREFRANCAIS:  "https://icecast.radiofrance.fr/fipsacrefrancais-midfi.mp3",
-}
+import { STREAM_URLS } from "../radioFrance"
 
 function AudioPlayer({ stationId }) {
   const audioRef          = useRef(null)

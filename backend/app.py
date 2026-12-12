@@ -15,6 +15,9 @@ CORS(app)
 
 with app.app_context():
     radio.start_polling()
+    # SomaFM's channel list takes seconds to build: have it ready before anyone asks
+    import somafm, threading
+    threading.Thread(target=somafm.refresh_channels, daemon=True).start()
 
 
 @app.errorhandler(spotify.NotConnectedError)
@@ -53,7 +56,8 @@ def cache_enriched(key, track, ttl_seconds):
 
 @app.route("/api/stations")
 def stations():
-    return jsonify(radio.get_stations())
+    # ?brand=FRANCEMUSIQUE for another Radio France brand; FIP by default
+    return jsonify(radio.get_stations(request.args.get("brand", "FIP").upper()))
 
 @app.route("/api/live/<station_id>")
 def live(station_id):
@@ -317,11 +321,13 @@ def heartbeat():
 
 @app.route("/api/recent-all")
 def recent_all():
-    import radio, beograd, radioparadise, linn, os
+    import radio, beograd, radioparadise, linn, somafm, os
 
     station_ids = {s["id"] for s in beograd.load_stations()}
     station_ids |= {radioparadise.station_id(c["chan"]) for c in radioparadise.load_channels()}
     station_ids |= {c["id"] for c in linn.load_channels()}
+    # SomaFM's list only if already fetched: home must not wait for SomaFM
+    station_ids |= {somafm.station_id(c["id"]) for c in cache.get("soma:channels") or []}
 
     # A song is only written to its file once the next one starts, so the
     # newest song of a station is still in the cache.
@@ -434,6 +440,101 @@ def rp_recent_all():
         tracks = beograd.get_recent_tracks(sid)
         result[str(ch["chan"])] = tracks[0] if tracks else None
     return jsonify(result)
+
+# ── SomaFM ───────────────────────────────────────────────────────────────
+
+@app.route("/api/soma/channels")
+def soma_channels():
+    import somafm
+    try:
+        return jsonify(somafm.load_channels())
+    except Exception as e:
+        print(f"[soma] Channel list failed: {e}")
+        return jsonify([])
+
+
+@app.route("/api/soma/live/<cid>")
+def soma_live(cid):
+    import somafm, beograd
+
+    try:
+        channel = somafm.get_channel(cid)
+        track = somafm.get_live_track(cid) if channel else None
+    except Exception as e:
+        print(f"[soma] Live song failed for {cid}: {e}")
+        return jsonify({"error": "SomaFM did not answer"}), 502
+    if not track:
+        return jsonify({"error": "Nothing playing"}), 404
+
+    # One Spotify lookup per song, however often the apps ask
+    key = f"soma:enriched:{cid}:{track['starts_at']}"
+    enriched = cache.get(key)
+    if enriched:
+        return jsonify(enriched)
+
+    info, track["spotify_status"] = lookup_on_spotify(track)
+    if info:
+        if info.get("image"):
+            track["image"] = info["image"]
+        track["track_uri"]  = info["track_uri"]
+        track["artist_uri"] = info["artist_uri"]
+        track["album_uri"]  = info["album_uri"]
+        track["track_url"]  = info["track_url"]
+        track["artist_url"] = info["artist_url"]
+        track["album_url"]  = info["album_url"]
+        if info.get("duration_ms"):
+            track["ends_at"] = track["starts_at"] + info["duration_ms"] / 1000
+    # No cover from Spotify: the channel's own picture
+    if not track.get("image"):
+        track["image"] = channel.get("image")
+
+    sid        = somafm.station_id(cid)
+    last_track = cache.get(f"{sid}:last_track")
+    if last_track and last_track.get("title") != track.get("title"):
+        beograd.append_recent(sid, last_track)
+    cache.set(f"{sid}:last_track", track, ttl_seconds=None)
+
+    cache_enriched(key, track, 3600)
+    return jsonify(track)
+
+
+@app.route("/api/soma/recent/<cid>")
+def soma_recent(cid):
+    import somafm
+    try:
+        channel = somafm.get_channel(cid)
+        history = somafm.get_history(cid) if channel else []
+    except Exception as e:
+        print(f"[soma] Recent songs failed for {cid}: {e}")
+        return jsonify([])
+    # Songs heard here already have their Spotify cover and links
+    tracks = []
+    for t in history:
+        known = cache.get(f"soma:enriched:{cid}:{t['starts_at']}")
+        if known:
+            t = {**known, "ends_at": t["ends_at"]}
+        elif not t.get("image"):
+            t["image"] = channel.get("image")
+        tracks.append(t)
+    return jsonify(tracks)
+
+
+@app.route("/api/soma/recent-all")
+def soma_recent_all():
+    """The song each channel has on, for the station row: {channel id: song}."""
+    import somafm
+    try:
+        result = somafm.now_playing()
+    except Exception as e:
+        print(f"[soma] Now playing failed: {e}")
+        result = {}
+    # Channels listened to here have the full song, cover included
+    for cid in list(result):
+        song = cache.get(f"{somafm.station_id(cid)}:last_track")
+        if song and song.get("title") == result[cid].get("title"):
+            result[cid] = song
+    return jsonify(result)
+
 
 @app.route("/api/linn/channels")
 def linn_channels():

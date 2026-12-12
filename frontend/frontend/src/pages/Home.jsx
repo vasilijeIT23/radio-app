@@ -3,11 +3,14 @@ import { useNavigate } from "react-router-dom"
 import { getCustomStations, getRecentAll } from "../api"
 import Cover from "../components/Cover"
 import SpotifyConnect from "../components/SpotifyConnect"
+import { FIP, FRANCE_MUSIQUE } from "../radioFrance"
 
 const GROUPS = [
-  { path: "/fip",  name: "FIP",            prefix: "FIP",   lastKey: "lastStation",  toId: (v) => v },
-  { path: "/rp",   name: "Radio Paradise", prefix: "RP_",   lastKey: "lastRpChan",   toId: (v) => `RP_${v}` },
-  { path: "/linn", name: "Linn",           prefix: "LINN",  lastKey: "lastLinnChan", toId: (v) => v },
+  { path: FIP.path,            name: FIP.name,            prefix: FIP.id,            lastKey: FIP.lastKey,            toId: (v) => v },
+  { path: FRANCE_MUSIQUE.path, name: FRANCE_MUSIQUE.name, prefix: FRANCE_MUSIQUE.id, lastKey: FRANCE_MUSIQUE.lastKey, toId: (v) => v },
+  { path: "/rp",               name: "Radio Paradise",    prefix: "RP_",             lastKey: "lastRpChan",           toId: (v) => `RP_${v}` },
+  { path: "/somafm",           name: "SomaFM",            prefix: "SOMA_",           lastKey: "lastSomaChan",         toId: (v) => `SOMA_${v}` },
+  { path: "/linn",             name: "Linn",              prefix: "LINN",            lastKey: "lastLinnChan",         toId: (v) => v },
 ]
 
 // A group card covers many channels: show the channel last listened to here,

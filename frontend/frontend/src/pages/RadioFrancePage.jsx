@@ -8,11 +8,13 @@ import { useRecent, useLastPlayed } from "../hooks/useHistory"
 
 const LIVE_OPTIONS = { noTimingDelay: 60000, keepLast: true }
 
-function FipPage() {
+// One Radio France brand (FIP, France Musique): its channels and player.
+// brand comes from radioFrance.js.
+function RadioFrancePage({ brand }) {
   const navigate = useNavigate()
   const [stations, setStations] = useState([])
   const [station, setStation]   = useState(
-    () => localStorage.getItem("lastStation") || "FIP_CULTES"
+    () => localStorage.getItem(brand.lastKey) || brand.firstStation
   )
 
   const { track, status } = useLiveTrack(station, getLiveTrack, LIVE_OPTIONS)
@@ -28,8 +30,11 @@ function FipPage() {
   }, [])
 
   useEffect(() => {
-    getStations().then(res => setStations(res.data)).catch(() => {})
-  }, [])
+    // Only channels we have a stream for can be played
+    getStations(brand.id)
+      .then(res => setStations(res.data.filter(s => brand.streams[s.id])))
+      .catch(() => {})
+  }, [brand])
 
   useEffect(() => {
     setActiveStation(station).catch(() => {})
@@ -37,7 +42,7 @@ function FipPage() {
 
   return (
     <PlayerLayout
-      name="FIP"
+      name={brand.name}
       onBack={() => navigate("/")}
       label={LIVE_LABELS[status]}
       track={track}
@@ -50,11 +55,11 @@ function FipPage() {
         lastPlayed,
         onSelect: (id) => {
           setStation(id)
-          localStorage.setItem("lastStation", id)
+          localStorage.setItem(brand.lastKey, id)
         },
       }}
     />
   )
 }
 
-export default FipPage
+export default RadioFrancePage
