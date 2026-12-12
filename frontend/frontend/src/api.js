@@ -31,6 +31,9 @@ export const getRpLive      = (chan) => api.get(`/api/rp/live/${chan}`)
 export const getRpRecent    = (chan) => api.get(`/api/rp/recent/${chan}`)
 export const getRpRecentAll = () => api.get("/api/rp/recent-all")
 
+// One song's Spotify cover and links, asked for when its card comes into view
+export const lookupSpotify = (title, artist) =>
+  api.get("/api/spotify/lookup", { params: { title, artist } })
 export const getSomaChannels  = () => api.get("/api/soma/channels")
 export const getSomaLive      = (cid) => api.get(`/api/soma/live/${cid}`)
 export const getSomaRecent    = (cid) => api.get(`/api/soma/recent/${cid}`)

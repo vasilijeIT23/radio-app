@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 import { BIG, useMediaQuery, usePanel } from "../hooks/useScreen"
+import { useSpotifyLookup } from "../hooks/useSpotifyLookup"
 import { slideWithKeys } from "../slide"
 import ArrowButton from "./ArrowButton"
 import Cover from "./Cover"
@@ -10,6 +11,20 @@ const NOTES = {
   loading: "Loading...",
   error:   "Couldn't load recent tracks.",
   ready:   "No recent tracks found.",
+}
+
+// One song. A SomaFM song gets its Spotify cover once the card is in view.
+function RecentCard({ track, stationId, onOpenChange }) {
+  const [ref, shown] = useSpotifyLookup(track)
+  return (
+    <div className="recent-card" ref={ref}>
+      <Cover track={shown} />
+      <div className="recent-card-body">
+        <TrackInfoButtons track={shown} />
+        <SaveButton track={shown} stationId={stationId} onOpenChange={onOpenChange} />
+      </div>
+    </div>
+  )
 }
 
 function RecentTracks({ recent, stationId }) {
@@ -45,13 +60,7 @@ function RecentTracks({ recent, stationId }) {
               onKeyDown={slideWithKeys}
             >
               {tracks.map((t, i) => (
-                <div key={i} className="recent-card">
-                  <Cover track={t} />
-                  <div className="recent-card-body">
-                    <TrackInfoButtons track={t} />
-                    <SaveButton track={t} stationId={stationId} onOpenChange={setSaving} />
-                  </div>
-                </div>
+                <RecentCard key={i} track={t} stationId={stationId} onOpenChange={setSaving} />
               ))}
             </div>
           )}

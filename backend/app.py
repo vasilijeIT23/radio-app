@@ -54,6 +54,45 @@ def cache_enriched(key, track, ttl_seconds):
     cache.set(key, track, ttl_seconds=ttl_seconds)
 
 
+# How long a lookup is kept: a song found or not found on Spotify stays so.
+# A login problem or an outage isn't kept, so the next ask tries again.
+LOOKUP_TTL = {"found": 7 * 24 * 3600, "not_found": 24 * 3600}
+_LOOKUP_FIELDS = ("image", "track_uri", "artist_uri", "album_uri", "track_url", "artist_url", "album_url")
+
+
+def _lookup_key(title, artist):
+    return f"lookup:{title.casefold()}|{(artist or '').casefold()}"
+
+
+def looked_up(title, artist):
+    """A song's Spotify cover and links if they were looked up already, else None."""
+    return cache.get(_lookup_key(title, artist))
+
+
+def look_up_once(title, artist):
+    """A song's Spotify cover and links, asking Spotify only the first time."""
+    known = looked_up(title, artist)
+    if known is not None:
+        return known
+    info, status = lookup_on_spotify({"title": title, "artist": artist})
+    result = {"spotify_status": status}
+    if info:
+        result.update({k: info.get(k) for k in _LOOKUP_FIELDS})
+    if status in LOOKUP_TTL:
+        cache.set(_lookup_key(title, artist), result, ttl_seconds=LOOKUP_TTL[status])
+    return result
+
+
+@app.route("/api/spotify/lookup")
+def spotify_lookup():
+    """One song's cover and links, for cards that ask as they come into view."""
+    title  = (request.args.get("title") or "").strip()
+    artist = (request.args.get("artist") or "").strip()
+    if not title:
+        return jsonify({"error": "title is required"}), 400
+    return jsonify(look_up_once(title, artist))
+
+
 @app.route("/api/stations")
 def stations():
     # ?brand=FRANCEMUSIQUE for another Radio France brand; FIP by default
@@ -507,13 +546,21 @@ def soma_recent(cid):
     except Exception as e:
         print(f"[soma] Recent songs failed for {cid}: {e}")
         return jsonify([])
-    # Songs heard here already have their Spotify cover and links
+    # Songs heard here or looked up before have their Spotify cover and
+    # links. The others show the channel's picture and are marked, so the
+    # apps look each one up when its card comes into view.
     tracks = []
     for t in history:
         known = cache.get(f"soma:enriched:{cid}:{t['starts_at']}")
         if known:
             t = {**known, "ends_at": t["ends_at"]}
-        elif not t.get("image"):
+        else:
+            found = looked_up(t["title"], t["artist"])
+            if found:
+                t = {**t, **found}
+            else:
+                t["lookup_pending"] = True
+        if not t.get("image"):
             t["image"] = channel.get("image")
         tracks.append(t)
     return jsonify(tracks)
