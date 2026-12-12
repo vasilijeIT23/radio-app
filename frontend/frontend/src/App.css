@@ -420,6 +420,51 @@
 
 .channel-song { font-size: .8em; color: var(--dim); }
 
+/* ── Buttons above the stations that narrow them (SomaFM's genres) ────── */
+.channels-area {
+  grid-area: channels;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.channels-area > .channels-row { flex: 1 1 0; min-height: 72px; }
+
+.filters-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  gap: 6px;
+}
+
+.filters {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: .75em;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.filter:hover { border-color: var(--dim); color: var(--text); }
+.filter[aria-pressed="true"] { border-color: var(--accent); background: rgba(192, 132, 252, .12); color: var(--text); }
+
 /* ── Recently played ───────────────────────────────────────────────────── */
 .recent { grid-area: recent; display: flex; flex-direction: column; gap: 8px; }
 .recent-bar { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; }
@@ -596,6 +641,12 @@
   .channels-row > .arrow-btn { display: none; }
   .channels { flex-direction: column; overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; scrollbar-width: thin; border-radius: 0; }
   .channel { flex: 0 0 72px; }
+
+  /* The stations column is narrow: the genres wrap instead of sliding */
+  .filters-row { grid-template-columns: minmax(0, 1fr); }
+  .filters-row > .arrow-btn { display: none; }
+  .filters { flex-wrap: wrap; gap: 4px; overflow: visible; }
+  .filter { height: 26px; padding: 0 8px; font-size: .68em; }
 
   .recent-bar .arrow-btn { display: grid; }
   .recent:not(.open) .arrow-btn { visibility: hidden; }

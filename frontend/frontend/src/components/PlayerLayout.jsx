@@ -3,6 +3,7 @@ import { songKey } from "../hooks/useLiveTrack"
 import { useLyrics } from "../hooks/useLyrics"
 import ChannelList from "./ChannelList"
 import Cover from "./Cover"
+import FilterRow from "./FilterRow"
 import Lyrics from "./Lyrics"
 import ProgressBar from "./ProgressBar"
 import RecentTracks from "./RecentTracks"
@@ -12,7 +13,8 @@ import TrackInfoButtons from "./TrackInfoButtons"
 
 // One layout for every station page. Everything is always on the page, also
 // without a song, so nothing moves when songs change. See App.css.
-function PlayerLayout({ name, onBack, label, track, player, stationId, channels, recent }) {
+// filter: optional buttons above the stations that narrow them (SomaFM's genres)
+function PlayerLayout({ name, onBack, label, track, player, stationId, channels, filter, recent }) {
   const wide = useMediaQuery(WIDE)
   const [lyricsOpen, toggleLyrics] = usePanel("lyricsPanel", wide)
   const lyrics = useLyrics(track, lyricsOpen)
@@ -51,7 +53,15 @@ function PlayerLayout({ name, onBack, label, track, player, stationId, channels,
             <Lyrics key={songKey(track)} open={lyricsOpen} lyrics={lyrics} />
           </section>
 
-          {channels && <ChannelList {...channels} />}
+          {channels && (filter
+            ? (
+              <div className="channels-area">
+                <FilterRow {...filter} />
+                {/* A new list for each filter, so it opens on the station playing */}
+                <ChannelList key={filter.selected ?? ""} {...channels} />
+              </div>
+            )
+            : <ChannelList {...channels} />)}
 
           <RecentTracks key={stationId} recent={recent} stationId={stationId} />
         </div>

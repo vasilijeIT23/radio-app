@@ -13,6 +13,8 @@ SONGS_TTL    = 10         # one channel's songs, so many listeners share a call
 # Channels whose genres are only these carry no music: the San Francisco
 # police scanner and spoken-word readings
 _NOT_MUSIC = {"news", "spoken", "live"}
+# Not offered as a genre to filter by: only SF 10-33 has it, for its scanner audio
+_NOT_GENRES = {"news"}
 
 
 def station_id(cid: str) -> str:
@@ -30,6 +32,10 @@ def _listing() -> list[dict]:
     channels = resp.json().get("channels") or []
     cache.set("soma:listing", channels, ttl_seconds=LISTING_TTL)
     return channels
+
+
+def _genres(channel: dict) -> list[str]:
+    return [g for g in (channel.get("genre") or "").split("|") if g and g not in _NOT_GENRES]
 
 
 def _is_music(channel: dict) -> bool:
@@ -96,6 +102,7 @@ def _fetch_channels() -> list[dict]:
             "title":       c.get("title") or c["id"],
             "description": c.get("description"),
             "genre":       c.get("genre"),
+            "genres":      _genres(c),
             "image":       c.get("xlimage") or c.get("largeimage") or c.get("image"),
             "stream_url":  url,
         }
