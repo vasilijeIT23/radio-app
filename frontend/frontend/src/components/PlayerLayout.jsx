@@ -1,3 +1,5 @@
+import { useEffect } from "react"
+import { useLocation } from "react-router-dom"
 import { WIDE, useMediaQuery, usePanel } from "../hooks/useScreen"
 import { songKey } from "../hooks/useLiveTrack"
 import { useLyrics } from "../hooks/useLyrics"
@@ -6,7 +8,9 @@ import Cover from "./Cover"
 import FilterRow from "./FilterRow"
 import LikeButton, { LikeNotice } from "./LikeButton"
 import Lyrics from "./Lyrics"
+import { noteTrack } from "../player"
 import ProgressBar from "./ProgressBar"
+import RadioPlayer from "./RadioPlayer"
 import RecentTracks from "./RecentTracks"
 import SaveButton from "./SaveButton"
 import SpotifyPlayButton from "./SpotifyPlayButton"
@@ -14,12 +18,19 @@ import TrackInfoButtons from "./TrackInfoButtons"
 
 // One layout for every station page. Everything is always on the page, also
 // without a song, so nothing moves when songs change. See App.css.
+// stream: what the player plays, see player.js; null while there's nothing to play.
+//   The page's station is playing on, after the page is left.
 // filter: optional buttons above the stations that narrow them (SomaFM's genres)
-function PlayerLayout({ name, onBack, label, track, player, stationId, channels, filter, recent }) {
+function PlayerLayout({ name, onBack, label, track, stream, autoPlay = true, stationId, channels, filter, recent }) {
   const wide = useMediaQuery(WIDE)
   const [lyricsOpen, toggleLyrics] = usePanel("lyricsPanel", wide)
   const lyrics = useLyrics(track, lyricsOpen)
   const stationName = nameOf(name, channels)
+  const { pathname } = useLocation()
+  const station = stream && { ...stream, key: stationId, name: stationName, page: pathname }
+
+  // So the bar on the home page shows the song at once
+  useEffect(() => { noteTrack(stationId, track) }, [stationId, track])
 
   return (
     <div className="screen">
@@ -41,7 +52,7 @@ function PlayerLayout({ name, onBack, label, track, player, stationId, channels,
               </div>
 
               <div className="player">
-                {player}
+                <RadioPlayer station={station} autoPlay={autoPlay} />
                 <LikeButton track={track} stationId={stationId} stationName={stationName} />
               </div>
 
@@ -76,8 +87,9 @@ function PlayerLayout({ name, onBack, label, track, player, stationId, channels,
   )
 }
 
-// Where a song was heard, for the Liked songs page: "SomaFM · Groove Salad",
-// or just the channel when its name says the radio already ("FIP Rock")
+// Where a song was heard, for the liked songs and the bar on the home page:
+// "SomaFM · Groove Salad", or just the channel when its name says the radio
+// already ("FIP Rock")
 function nameOf(name, channels) {
   const channel = channels?.channels.find(c => c.id === channels.selected)?.title
   if (!channel) return name

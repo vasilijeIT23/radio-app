@@ -2,23 +2,20 @@ import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { getCustomStations } from "../api"
 import HomeDock from "../components/HomeDock"
+import LikedTile from "../components/LikedTile"
+import NowPlayingBar from "../components/NowPlayingBar"
+import RadioLogo from "../components/RadioLogo"
 import SpotifyConnect from "../components/SpotifyConnect"
 import { PHONE, useMediaQuery } from "../hooks/useScreen"
-import { FIP, FRANCE_MUSIQUE } from "../radioFrance"
+import { RADIOS, stationLogo } from "../radios"
 import LikedPage from "./LikedPage"
 import LikedTab from "./LikedTab"
 
-const GROUPS = [
-  { path: FIP.path,            name: FIP.name },
-  { path: FRANCE_MUSIQUE.path, name: FRANCE_MUSIQUE.name },
-  { path: "/rp",               name: "Radio Paradise" },
-  { path: "/somafm",           name: "SomaFM" },
-  { path: "/linn",             name: "Linn" },
-]
-
-function RadioCard({ name, onClick }) {
+// A radio: its logo on the left, then its name
+function RadioCard({ name, art, onClick }) {
   return (
     <button className="radio-card" onClick={onClick}>
+      {art}
       <h2 className="radio-card-title">{name}</h2>
     </button>
   )
@@ -41,9 +38,18 @@ function RadiosTab({ withLiked }) {
       </header>
 
       <div className="home-grid">
-        {withLiked && <RadioCard name="Liked songs" onClick={() => navigate("/liked")} />}
-        {GROUPS.map(g => <RadioCard key={g.path} name={g.name} onClick={() => navigate(g.path)} />)}
-        {stations.map(s => <RadioCard key={s.id} name={s.name} onClick={() => navigate(`/station/${s.id}`)} />)}
+        {withLiked && <RadioCard name="Liked songs" art={<LikedTile />} onClick={() => navigate("/liked")} />}
+        {RADIOS.map(r => (
+          <RadioCard key={r.path} name={r.name} art={<RadioLogo logo={r.logo} name={r.name} />} onClick={() => navigate(r.path)} />
+        ))}
+        {stations.map(s => (
+          <RadioCard
+            key={s.id}
+            name={s.name}
+            art={<RadioLogo logo={stationLogo(s.id)} name={s.name} />}
+            onClick={() => navigate(`/station/${s.id}`)}
+          />
+        ))}
       </div>
     </div>
   )
@@ -51,7 +57,7 @@ function RadiosTab({ withLiked }) {
 
 // The home page. On a phone: the radios or the liked songs, picked in a bar
 // docked at the bottom. On a bigger screen: the radios with Liked songs as one
-// more card, which opens the liked songs page.
+// more card, which opens the liked songs page. Below them, what is playing.
 function Home({ tab = "radios" }) {
   const phone = useMediaQuery(PHONE)
   if (tab === "liked" && !phone) return <LikedPage />
@@ -61,6 +67,7 @@ function Home({ tab = "radios" }) {
       <div className="scroll" key={tab}>
         {tab === "liked" ? <LikedTab /> : <RadiosTab withLiked={!phone} />}
       </div>
+      <NowPlayingBar />
       {phone && <HomeDock tab={tab} />}
     </div>
   )

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import LikeButton, { LikeNotice } from "../components/LikeButton"
 import LikedTile from "../components/LikedTile"
 import LikesPlaylistPicker from "../components/LikesPlaylistPicker"
+import NowPlayingBar from "../components/NowPlayingBar"
 import SpotifyConnect from "../components/SpotifyConnect"
 import { addWaitingLikes, loadLikes, playLiked, plural, useLikes } from "../hooks/useLikes"
 import { PLAY } from "../icons"
@@ -90,7 +91,7 @@ function LikedPage() {
   const total = totalLength(songs)
 
   return (
-    <div className="screen">
+    <div className="screen home-screen">
       <div className="scroll">
         <div className="app liked-page">
           <header className="top">
@@ -156,6 +157,7 @@ function LikedPage() {
           </div>
         </div>
       </div>
+      <NowPlayingBar />
       {picking && <LikesPlaylistPicker current={playlist?.id} onClose={() => setPicking(false)} />}
       <LikeNotice />
     </div>

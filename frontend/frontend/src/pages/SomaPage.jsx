@@ -1,11 +1,10 @@
 import { useState, useEffect, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { getSomaChannels, getSomaLive, getSomaRecent, getSomaRecentAll } from "../api"
-import PlayerControls from "../components/PlayerControls"
 import PlayerLayout from "../components/PlayerLayout"
-import StreamPlayer from "../components/StreamPlayer"
 import { useLiveTrack, songKey, LIVE_LABELS } from "../hooks/useLiveTrack"
 import { useRecent, useLastPlayed } from "../hooks/useHistory"
+import { logoOf } from "../radios"
 
 const FIRST_CHANNEL = "groovesalad"
 // SomaFM gives when a song started but not its length; the server adds the
@@ -50,9 +49,12 @@ function SomaPage() {
       onBack={() => navigate("/")}
       label={LIVE_LABELS[status]}
       track={track}
-      player={channel
-        ? <StreamPlayer key={channel.id} station={channel} autoPlay />
-        : <PlayerControls disabled />}
+      stream={channel ? {
+        stream_url:  channel.stream_url,
+        stream_type: channel.stream_type,
+        live:        { id: cid, load: getSomaLive, options: LIVE_OPTIONS },
+        logo:        logoOf("/somafm"),
+      } : null}
       stationId={`SOMA_${cid}`}
       recent={recent}
       channels={{

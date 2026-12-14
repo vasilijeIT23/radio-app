@@ -24,11 +24,8 @@ const SHORT_NAMES = {
   FRANCEMUSIQUE_OPERA:              "Opéra",
 }
 
-const BLANK = " "   // keeps the line's height when there is no song
-
+// A station of a radio: its name, over its last song's cover
 function RadioCard({ station, selected, lastTrack, onSelect }) {
-  const song = lastTrack && [lastTrack.artist, lastTrack.title].filter(Boolean).join(" — ")
-
   return (
     <button
       className="channel"
@@ -37,7 +34,6 @@ function RadioCard({ station, selected, lastTrack, onSelect }) {
     >
       {lastTrack?.image && <img src={lastTrack.image} alt="" />}
       <span className="channel-name">{SHORT_NAMES[station.id] || station.title.replace("FIP ", "")}</span>
-      <span className="channel-song">{song || BLANK}</span>
     </button>
   )
 }

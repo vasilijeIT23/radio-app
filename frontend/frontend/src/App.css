@@ -464,8 +464,6 @@
   text-transform: uppercase;
 }
 
-.channel-song { font-size: .8em; color: var(--dim); }
-
 /* ── Buttons above the stations that narrow them (SomaFM's genres) ────── */
 .channels-area {
   grid-area: channels;
@@ -842,13 +840,29 @@
 .radio-card {
   min-width: 0;
   height: 72px;
-  padding: 0 18px;
+  padding: 0 18px 0 11px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
   text-align: left;
   display: flex;
   align-items: center;
+  gap: 14px;
+}
+
+/* The radio's logo, on the left */
+.radio-card .radio-logo, .radio-card .liked-tile { flex: none; width: 48px; height: 48px; border-radius: 6px; }
+
+.radio-logo { object-fit: cover; }
+.radio-logo.none {
+  display: grid;
+  place-items: center;
+  background: var(--raise);
+  color: var(--dim);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .04em;
 }
 
 .radio-card:hover { border-color: var(--accent); }
@@ -857,6 +871,61 @@
 @container screen (min-width: 600px)  { .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container screen (min-width: 1000px) { .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container screen (min-width: 1500px) { .home-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ── What is playing: a bar at the bottom of the home page ──────────────── */
+.now-bar {
+  flex: none;
+  height: 68px;
+  padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  background: var(--dock-bg);
+  border-top: 1px solid var(--dock-line);
+}
+
+/* With no bar below it, it keeps clear of the phone's home line */
+.now-bar:last-child { height: calc(68px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+.now-bar-open {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.now-bar-cover { flex: none; width: 48px; height: 48px; overflow: hidden; border-radius: 6px; background: var(--raise); }
+.now-bar-cover img, .now-bar-cover .radio-logo { width: 100%; height: 100%; object-fit: cover; }
+
+.now-bar-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.now-bar-text > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-bar-station { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.now-bar-title { color: var(--title); font-weight: 700; }
+.now-bar-artist { color: var(--artist); font-size: 13px; }
+.now-bar-label { color: var(--dim); }
+
+.now-bar-player { flex: none; display: flex; align-items: center; gap: 10px; }
+.now-bar-player .volume-slider { flex: none; width: 120px; }
+
+/* A phone, upright or sideways: just the play button */
+@container screen (max-width: 639.98px) {
+  .now-bar-player .volume-icon, .now-bar-player .volume-slider { display: none; }
+}
+
+/* A phone held sideways: lower, like the bar under it */
+@container screen (max-height: 519.98px) {
+  .now-bar-player .volume-icon, .now-bar-player .volume-slider { display: none; }
+  .now-bar { height: 56px; }
+  .now-bar:last-child { height: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .now-bar-cover { width: 40px; height: 40px; }
+  .now-bar-artist { display: none; }
+}
 
 /* ── Liked tab, on a phone: the liked songs, day by day ────────────────── */
 .log-tab { grid-template-areas: "top" "actions" "log"; }

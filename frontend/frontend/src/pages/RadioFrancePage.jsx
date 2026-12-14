@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { getStations, getLiveTrack, getRecentAll, getRecentTracks, setActiveStation, sendHeartbeat } from "../api"
-import AudioPlayer from "../components/AudioPlayer"
 import PlayerLayout from "../components/PlayerLayout"
 import { useLiveTrack, songKey, LIVE_LABELS } from "../hooks/useLiveTrack"
 import { useRecent, useLastPlayed } from "../hooks/useHistory"
+import { logoOf } from "../radios"
 
 const LIVE_OPTIONS = { noTimingDelay: 60000, keepLast: true }
 
@@ -40,13 +40,21 @@ function RadioFrancePage({ brand }) {
     setActiveStation(station).catch(() => {})
   }, [station])
 
+  const streamUrl = brand.streams[station]
+
   return (
     <PlayerLayout
       name={brand.name}
       onBack={() => navigate("/")}
       label={LIVE_LABELS[status]}
       track={track}
-      player={<AudioPlayer stationId={station} />}
+      stream={streamUrl ? {
+        stream_url: streamUrl,
+        live:       { id: station, load: getLiveTrack, options: LIVE_OPTIONS },
+        logo:       logoOf(brand.path),
+        volume:     0.8,
+        heartbeat:  true,
+      } : null}
       stationId={station}
       recent={recent}
       channels={{

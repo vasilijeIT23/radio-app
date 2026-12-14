@@ -1,11 +1,10 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { getRpChannels, getRpLive, getRpRecent, getRpRecentAll } from "../api"
-import PlayerControls from "../components/PlayerControls"
 import PlayerLayout from "../components/PlayerLayout"
-import StreamPlayer from "../components/StreamPlayer"
 import { useLiveTrack, songKey, LIVE_LABELS } from "../hooks/useLiveTrack"
 import { useRecent, useLastPlayed } from "../hooks/useHistory"
+import { logoOf } from "../radios"
 
 const LIVE_OPTIONS = { pastEndDelay: 5000 }
 
@@ -31,9 +30,11 @@ function RpPage() {
       onBack={() => navigate("/")}
       label={LIVE_LABELS[status]}
       track={track}
-      player={channel
-        ? <StreamPlayer key={channel.chan} station={channel} autoPlay />
-        : <PlayerControls disabled />}
+      stream={channel ? {
+        stream_url: channel.stream_url,
+        live:       { id: chan, load: getRpLive, options: LIVE_OPTIONS },
+        logo:       logoOf("/rp"),
+      } : null}
       stationId={`RP_${chan}`}
       recent={recent}
       channels={{
